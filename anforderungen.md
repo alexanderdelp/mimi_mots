@@ -377,6 +377,7 @@ Nur gültige Entscheidungen, nach Thema; Begründungen nur, wo sie für die heut
 - Leitprinzip 1 und „Meine Wörter“ (B-107, Nutzerentscheidung 2026-11-08): Das Kind sieht seinen Lernstand, aber ohne Bewertung – keine Wörter wie „Stufe“, „sicher“, „noch üben“, keine Anzahl, keine Prozente, keine Zeile „Neu“; die Zeilen kennzeichnen gleich gefärbte lila Punkte (1–5). Erreichbar über einen Buch-Button auf Start- und Schlafseite.
 - Das Leitprinzipien-Review (B-61, 2026-10-30) ergab keine Abweichung; die Prüfungen laufen automatisch in `b60-layout.spec.ts` und `b61-leitprinzipien.spec.ts` (Momentaufnahme mit Textliste im Archiv).
 - Leitprinzip 6 bleibt unberührt vom Telegram-Bot (nur Entwicklung) und gilt bis zur Datenbank (siehe `backlog.md` → „Später“).
+- Datenbank-Zugang: Neon Auth mit Mail und Data API mit RLS je Zeile statt eines eigenen Workers mit Gruppen-Code wie in canasta_desaster (Nutzerentscheidung 2026-11-28): Wiederherstellung per Mail, Trennung der Konten in der Datenbank, offen für mehrere Familien.
 - Datenbank: Neon statt Supabase (Nutzerentscheidung): ein Neon-Projekt je App im Free Plan, Migrationen bleiben in diesem Repo; das Supabase-Free-Tier (zwei Projekte) ist von anderen PWAs belegt (2026-11-09).
 
 ### Entwicklung und Werkzeuge
