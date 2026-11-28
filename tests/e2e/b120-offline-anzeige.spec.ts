@@ -36,14 +36,16 @@ test.describe('B-120 Offline-Anzeige im Elternbereich', () => {
     await expect(label(page)).toBeHidden();
   });
 
-  test('AT-120.2: beim ersten Laden ohne Kontrolle „Nicht aktiv“ bzw. „Lädt …“, danach „Bereit“', async ({
+  test('AT-120.2: beim ersten Laden „Lädt …“, dann „Vollständig“ (Seite noch nicht bedient)', async ({
     page,
   }) => {
     await page.goto('./');
     await openOther(page);
     // erstes Laden: kein clientsClaim (B-51) → diese Seite wird noch nicht bedient
-    await expect(label(page)).toHaveText(/^(Lädt … · \d+ Dateien|Nicht aktiv · \d+ Dateien)$/);
-    await expect(label(page)).toHaveText(/^Nicht aktiv · \d+ Dateien$/, { timeout: 20_000 });
+    await expect(label(page)).toHaveText(/^(Lädt … · \d+ Dateien|Vollständig · \d+ Dateien)/);
+    await expect(label(page)).toHaveText(/^Vollständig · \d+ Dateien/, { timeout: 20_000 });
+    const n = await precached(page);
+    await expect(label(page)).toHaveText(new RegExp(`^Vollständig · ${n} Dateien`));
   });
 
   test('AT-120.3: offline gestartet bleibt die Zeile „Bereit“', async ({ page, context }) => {

@@ -558,3 +558,11 @@ Erledigte Aufgaben aus `backlog.md` samt Akzeptanztests und Notizen, wörtlich w
   - AT-119.4 Die Gesamtgröße des Builds bleibt unter 5 MB.
   - AT-119.5 Im Elternbereich überlappen die Stufen nicht und alle Wörter passen ins Feld (auf allen Viewports, alle Wörter neu oder auf alle Stufen verteilt); die Emojis werden dafür bei Bedarf kleiner.
 - [x] **B-62 iPad-Praxistest**: Mit dem Kind testen; Beobachtungen in `anforderungen.md` §11 festhalten. Durchgeführt (2026-11-14); daraus B-116 (Tutorials überarbeiten) und B-117 (Bedienung mit beiden Händen).
+- [x] **B-120 Offline-Anzeige im Elternbereich** (2026-11-28): Die installierte App auf dem iPad startet ohne Internet nicht (weißer Bildschirm, dann „nicht gefunden“), obwohl sie in Chromium und WebKit am Rechner offline läuft. Im Reiter „Sonstiges“ zeigt eine Zeile „Offline“, ob die App offline bereit ist: „Bereit · 236 Dateien“, „Lädt … · 120 Dateien“, „Vollständig · …“ (alles geladen, Seite aber noch nicht vom Service Worker bedient – offline ab dem nächsten Start), „Pausiert · …“ (lädt gerade nicht, noch unvollständig), „Kein Service Worker“ oder „Fehler: …“; dazu „Update lädt/wartet/pausiert“ und „nicht dauerhaft“, wenn der Speicher geräumt werden darf. Dafür meldet die App den Service Worker selbst an (statt `registerSW.js`), merkt sich Fehler und bittet per `navigator.storage.persist()` um dauerhaften Speicher.
+  - AT-120.1: Nach Installation und Neuladen zeigt „Sonstiges“ die Zeile „Offline“ mit „Bereit · N Dateien“ (N = Einträge im Precache); im Reiter „Sprachen“ steht sie nicht.
+  - AT-120.2: Beim ersten Laden steht „Lädt …“, danach „Vollständig · N Dateien“ (alle Dateien geladen, Seite noch nicht bedient).
+  - AT-120.3: Offline gestartet steht weiterhin „Bereit“.
+  - AT-120.4 (Unit): Texte für alle Zustände (`offlineLabel`).
+  - AT-120.5: Ohne Service Worker (gesperrt) steht „Kein Service Worker“.
+  - AT-120.6: „Sonstiges“ mit der neuen Zeile passt auf alle Viewports, Kontrast ok.
+  - AT-120.7: Reiter in der Reihenfolge „Sprachen“, „Samen“, „Sonstiges“ (AT-114 angepasst).

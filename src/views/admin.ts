@@ -75,8 +75,8 @@ export function wordsByLevel(progress: Progress, language: Language) {
 type Tab = 'sprachen' | 'sonstiges' | 'samen';
 const TABS: readonly [Tab, string][] = [
   ['sprachen', 'Sprachen'],
-  ['sonstiges', 'Sonstiges'],
   ['samen', 'Samen'], // B-114
+  ['sonstiges', 'Sonstiges'], // B-120: ans Ende
 ];
 
 /** B-114: Namen der Stufen – nur für den Screenreader (aria-valuetext). */

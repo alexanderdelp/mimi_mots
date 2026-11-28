@@ -29,20 +29,19 @@ export interface OfflineInfo {
 let registerError: string | null = null;
 let installFailed = false;
 
-/** Text der Zeile „Offline“: kurz, ein Zustand, dazu die Zahl der gespeicherten Dateien. */
+/** Text der Zeile „Offline“: kurz, ein Zustand, dazu die Zahl der gespeicherten Dateien.
+ *  Ein aktiver Service Worker hat alle Dateien (Workbox aktiviert erst nach vollständigem
+ *  Download): „Bereit“, wenn er diese Seite schon bedient, sonst „Vollständig“ (ab dem nächsten
+ *  Start offline). Ohne aktiven: „Lädt …“ oder „Pausiert“ (lädt gerade nicht, noch unvollständig). */
 export function offlineLabel(info: OfflineInfo): string {
   const files = `${info.files} Dateien`;
   if (!info.supported) return 'Nicht möglich (Browser)';
   if (!info.registered) return info.error ? `Fehler: ${info.error}` : 'Kein Service Worker';
-  if (!info.active) {
-    if (info.installing) return `Lädt … · ${files}`;
-    return info.installFailed ? `Abgebrochen · ${files}` : 'Nicht bereit';
-  }
-  if (!info.controlled) return `Nicht aktiv · ${files}`;
-  const parts = ['Bereit', files];
+  if (!info.active) return info.installing ? `Lädt … · ${files}` : `Pausiert · ${files}`;
+  const parts = [info.controlled ? 'Bereit' : 'Vollständig', files];
   if (info.installing) parts.push('Update lädt');
   else if (info.waiting) parts.push('Update wartet');
-  else if (info.installFailed) parts.push('Update abgebrochen');
+  else if (info.installFailed) parts.push('Update pausiert');
   if (info.persisted === false) parts.push('nicht dauerhaft');
   return parts.join(' · ');
 }

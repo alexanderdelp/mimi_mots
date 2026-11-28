@@ -23,7 +23,7 @@ describe('B-120 offlineLabel (AT-120.4)', () => {
     expect(offlineLabel({ ...ready, installing: true })).toBe('Bereit · 236 Dateien · Update lädt');
     expect(offlineLabel({ ...ready, waiting: true })).toBe('Bereit · 236 Dateien · Update wartet');
     expect(offlineLabel({ ...ready, installFailed: true })).toBe(
-      'Bereit · 236 Dateien · Update abgebrochen',
+      'Bereit · 236 Dateien · Update pausiert',
     );
   });
 
@@ -34,15 +34,15 @@ describe('B-120 offlineLabel (AT-120.4)', () => {
     expect(offlineLabel({ ...ready, persisted: null })).toBe('Bereit · 236 Dateien');
   });
 
-  it('aktiv, aber diese Seite nicht bedient', () => {
-    expect(offlineLabel({ ...ready, controlled: false })).toBe('Nicht aktiv · 236 Dateien');
+  it('aktiv, aber diese Seite noch nicht bedient: alles geladen = vollständig', () => {
+    expect(offlineLabel({ ...ready, controlled: false })).toBe('Vollständig · 236 Dateien');
   });
 
-  it('erste Installation lädt, bricht ab oder fehlt', () => {
+  it('erste Installation lädt oder ist pausiert (lädt gerade nicht, unvollständig)', () => {
     const first = { ...ready, active: false, controlled: false, files: 120 };
     expect(offlineLabel({ ...first, installing: true })).toBe('Lädt … · 120 Dateien');
-    expect(offlineLabel({ ...first, installFailed: true })).toBe('Abgebrochen · 120 Dateien');
-    expect(offlineLabel(first)).toBe('Nicht bereit');
+    expect(offlineLabel({ ...first, installFailed: true })).toBe('Pausiert · 120 Dateien');
+    expect(offlineLabel({ ...first, files: 0 })).toBe('Pausiert · 0 Dateien');
   });
 
   it('ohne Registrierung: Fehler oder kein Service Worker', () => {
