@@ -251,7 +251,7 @@ Erledigte Aufgaben aus `backlog.md` samt Akzeptanztests und Notizen, wörtlich w
   - AT-61.5 (Leitprinzip 5): Der Produktionsbuild ist kleiner als 5 MB und der Service Worker speichert alle Bilder und Audiodateien vor.
   - AT-61.6 (Leitprinzip 3, Texte): Checkliste der sichtbaren Texte (Deutsch, kurz, du-Form) in `anforderungen.md` §11; in den Kind-Ansichten höchstens 12 Wörter Text außer den Lernwörtern (seit B-75: 14, die Startseite hat mit „Nur bekannte Wörter“ 14).
 
-(B-62 iPad-Praxistest ist noch offen und steht in `backlog.md`.)
+(B-62 iPad-Praxistest wurde am 2026-11-14 durchgeführt, siehe unten.)
 
 ## Nach Abschluss
 - [x] **B-64 Englische Aussprache mit Piper**: Englisch aus vorproduzierten MP3s statt Gerätestimme (klang unter Linux schlecht, auf dem iPad je nach installierter Stimme). Stimme nach Klangvergleich (Kokoro `bf_*`/`bm_*`/`am_*`, 23 Piper-Stimmen): Piper `en_US-ljspeech-high` (LJ Speech, public domain). Amy u. ä. fielen aus, weil sie auf der nur für Forschung lizenzierten Lessac-Stimme aufbauen. Französisch bleibt Kokoro `ff_siwis`.
@@ -557,3 +557,12 @@ Erledigte Aufgaben aus `backlog.md` samt Akzeptanztests und Notizen, wörtlich w
   - AT-119.3 Jedes neue Wort mit gewählter Aufnahme hat eine MP3 je Sprache und erscheint in der Lernrunde und unter „Meine Wörter“.
   - AT-119.4 Die Gesamtgröße des Builds bleibt unter 5 MB.
   - AT-119.5 Im Elternbereich überlappen die Stufen nicht und alle Wörter passen ins Feld (auf allen Viewports, alle Wörter neu oder auf alle Stufen verteilt); die Emojis werden dafür bei Bedarf kleiner.
+- [x] **B-62 iPad-Praxistest**: Mit dem Kind testen; Beobachtungen in `anforderungen.md` §11 festhalten. Durchgeführt (2026-11-14); daraus B-116 (Tutorials überarbeiten) und B-117 (Bedienung mit beiden Händen).
+- [x] **B-120 Offline-Anzeige im Elternbereich** (2026-11-28): Die installierte App auf dem iPad startet ohne Internet nicht (weißer Bildschirm, dann „nicht gefunden“), obwohl sie in Chromium und WebKit am Rechner offline läuft. Im Reiter „Sonstiges“ zeigt eine Zeile „Offline“, ob die App offline bereit ist: „Bereit · 236 Dateien“, „Lädt … · 120 Dateien“, „Vollständig · …“ (alles geladen, Seite aber noch nicht vom Service Worker bedient – offline ab dem nächsten Start), „Pausiert · …“ (lädt gerade nicht, noch unvollständig), „Kein Service Worker“ oder „Fehler: …“; dazu „Update lädt/wartet/pausiert“ und „nicht dauerhaft“, wenn der Speicher geräumt werden darf. Dafür meldet die App den Service Worker selbst an (statt `registerSW.js`), merkt sich Fehler und bittet per `navigator.storage.persist()` um dauerhaften Speicher.
+  - AT-120.1: Nach Installation und Neuladen zeigt „Sonstiges“ die Zeile „Offline“ mit „Bereit · N Dateien“ (N = Einträge im Precache); im Reiter „Sprachen“ steht sie nicht.
+  - AT-120.2: Beim ersten Laden steht „Lädt …“, danach „Vollständig · N Dateien“ (alle Dateien geladen, Seite noch nicht bedient).
+  - AT-120.3: Offline gestartet steht weiterhin „Bereit“.
+  - AT-120.4 (Unit): Texte für alle Zustände (`offlineLabel`).
+  - AT-120.5: Ohne Service Worker (gesperrt) steht „Kein Service Worker“.
+  - AT-120.6: „Sonstiges“ mit der neuen Zeile passt auf alle Viewports, Kontrast ok.
+  - AT-120.7: Reiter in der Reihenfolge „Sprachen“, „Samen“, „Sonstiges“ (AT-114 angepasst).

@@ -68,7 +68,7 @@ test.describe('B-114 Reiter „Samen“', () => {
     await page.goto('./');
     await hold(page, '.app-header__icon');
     const tabs = page.getByRole('tab');
-    await expect(tabs).toHaveText(['Sprachen', 'Sonstiges', 'Samen']);
+    await expect(tabs).toHaveText(['Sprachen', 'Samen', 'Sonstiges']);
     await page.getByRole('tab', { name: 'Sonstiges' }).click();
     await expect(page.locator('.admin__other:visible .admin__title')).not.toContainText(['Samen']);
     await expect(btn(page, 'Sonnenblume')).toBeHidden();

@@ -352,8 +352,9 @@ Nur gültige Entscheidungen, nach Thema; Begründungen nur, wo sie für die heut
 - „Sonstiges“: Alle Bedienelemente stehen rechts in einer festen Spalte (iPad 320 px, iPhone 260 px) und füllen sie aus; die Breite hängt nicht vom Text ab. Rundendauer als nativer Schieberegler (3–10 Min., rastet je Minute ein, gespeichert beim Loslassen als `roundMin`) mit lila Füllung bis zur Griffmitte, weißem Griff (44 px, iPhone 32 px) und acht Strichen; ersetzt „−“/„+“. Im Screenshot-Test ist der Versionstext unsichtbar, weil Commit und Datum sich je Build ändern (B-100).
 
 ### Speicher und Daten
+- Offline-Anzeige (B-120, 2026-11-28): Der Elternbereich zeigt unter „Sonstiges“ den Zustand des Service Workers („Bereit“, „Vollständig“, „Lädt …“, „Pausiert“, Zahl der Dateien). Die App meldet den Service Worker selbst an und bittet um dauerhaften Speicher (`navigator.storage.persist()`), weil die installierte App auf dem iPad ohne Internet nicht startete. Reiter im Elternbereich: „Sprachen“, „Samen“, „Sonstiges“.
 - Alle Daten gehören zu einem Kind: `{ version: 2, activeChildId, children: [{ id, name, createdAt, updatedAt, …Daten }] }` unter `mimi-mots:v2`. ids sind UUIDs (`crypto.randomUUID`, ohne sicheren Kontext über `crypto.getRandomValues`), Zeitstempel ISO in UTC – damit die Kinder später 1 : 1 als Zeilen in der Datenbank passen. Unbrauchbare Daten führen zum Erststart (B-97).
-- Keine Datenübernahme über Updates (Entscheidung des Menschen): Eine neue Version darf gespeicherte Daten verwerfen; Code, der Daten über Updates erhält, nur nach Rückfrage; vor jeder Änderung am Speicherformat fragen. Deshalb wird `mimi-mots:v1` nicht übernommen (B-97).
+- Gespeicherte Daten bleiben bei jedem Update erhalten (Nutzerentscheidung 2026-11-28; ersetzt „Keine Datenübernahme über Updates“, nach der `mimi-mots:v1` in B-97 nicht übernommen wurde): Ändert sich das Speicherformat, liest die neue Version das alte Format ein und wandelt es um (Migration mit Unit-Tests). Wegfallen dürfen nur Werte, die es nicht mehr gibt (entfernte Sprache oder Wort); kaputte Daten führen weiter zum Erststart.
 - Sprachen, Bremse, Rundendauer, ausgeschaltete Wörter und der Schlaf der Tiere gelten je Kind, nicht für das Gerät (Nutzerentscheidung für B-90).
 - Fehlende oder ungültige Werte → Standard (z. B. `roundMin` → 5, Bremse an) (B-82, B-93).
 
@@ -392,6 +393,10 @@ Nur gültige Entscheidungen, nach Thema; Begründungen nur, wo sie für die heut
 
 ### Auslieferung
 - Seit 0.7.0 über Cloudflare Workers wie KonJugi: `release` = Produktion (`mimimots.bytekaska.de`), `main` = Integration (`main.mimimots.bytekaska.de`), übrige Branches = Abnahme (`<branch>.mimimots.bytekaska.de`); Umgebungs-Abzeichen außer in Produktion. Bindestrich statt Unterstrich, weil Hostnamen mit `_` kein Zertifikat bekommen. GitHub Pages bleibt mit 0.6.0 stehen (laufende Installation auf dem iPad), wird aber nicht mehr gebaut; die neue Adresse ist ein eigener Ursprung, Daten werden nicht übernommen (B-115, 2026-11-14).
+
+### Praxistest auf dem iPad (B-62, 2026-11-14)
+- Das Tutorial verwirrt: Sichtbare Buttons tun nichts, nur „Weiter“ in der Sprechblase schaltet weiter, und der Blick springt zwischen Markierung und Sprechblase; zehn Schritte sind wohl zu viele → B-116.
+- Das Kind hält das iPad mit beiden Händen; die Buttons liegen über die ganze Fläche verteilt (Lautsprecher in der Mitte) → B-117 prüft Bedienleisten am linken und rechten Rand.
 
 ## 12. Später
 Die Liste für später führt `backlog.md` (Abschnitt „Später“).
