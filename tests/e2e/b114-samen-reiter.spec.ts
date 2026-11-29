@@ -1,7 +1,18 @@
 // B-114: Reiter „Samen“ im Elternbereich – freigegebene Samen, wachsender Samen, Stufe und
 // Fortschritt als Schieberegler; alle Samen aus = Garten aus.
 import { expect, minSize, test, type Page } from './fixtures';
-import { btn, hold, overflow, prepare, roundView, settle, stored, storeOnce } from './views';
+import {
+  btn,
+  hold,
+  openSection,
+  overflow,
+  prepare,
+  roundView,
+  section,
+  settle,
+  stored,
+  storeOnce,
+} from './views';
 
 type Flower = 'sunflower' | 'peony' | 'clematis';
 interface Garden {
@@ -34,7 +45,7 @@ async function prepareGarden(page: Page, garden?: Garden, enabledFlowers?: Flowe
 async function openSeeds(page: Page) {
   await page.goto('./');
   await hold(page, '.app-header__icon');
-  await page.getByRole('tab', { name: 'Samen' }).click();
+  await openSection(page, 'Garten'); // B-90: Seite „Garten“ statt Reiter „Samen“
   await settle(page);
 }
 
@@ -61,19 +72,28 @@ async function completeRound(page: Page) {
 }
 
 test.describe('B-114 Reiter „Samen“', () => {
-  test('AT-114.1: dritter Reiter mit Samen, Wächst gerade, Stufe, Fortschritt', async ({
+  test('AT-114.1: eigene Seite „Garten“ mit Samen, Stufe, Fortschritt (seit B-90 Karte)', async ({
     page,
   }) => {
     await prepareGarden(page);
     await page.goto('./');
     await hold(page, '.app-header__icon');
-    const tabs = page.getByRole('tab');
-    await expect(tabs).toHaveText(['Sprachen', 'Samen', 'Sonstiges']);
-    await page.getByRole('tab', { name: 'Sonstiges' }).click();
+    // B-90: Karten statt Reiter – „Garten“ ist die zweite Karte
+    await expect(page.locator('.admin__card-title')).toHaveText([
+      'Wörter',
+      'Garten',
+      'Runde',
+      'Begleiter',
+      'Gerät',
+      'Kinder',
+    ]);
+    await openSection(page, 'Begleiter');
     await expect(page.locator('.admin__other:visible .admin__title')).not.toContainText(['Samen']);
     await expect(btn(page, 'Sonnenblume')).toBeHidden();
-    await page.getByRole('tab', { name: 'Samen' }).click();
-    await expect(page.getByRole('tab', { name: 'Samen' })).toHaveAttribute('aria-selected', 'true');
+    await openSection(page, 'Garten');
+    await expect(section(page, 'Garten')).toBeVisible();
+    await expect(page.locator('.admin__section-title')).toHaveText('Garten');
+    await expect(page.locator('.admin__for')).toHaveText('Lina');
     await expect(page.locator('.admin__garden .admin__title')).toHaveText([
       'Samen',
       'Aktueller Samen',
@@ -170,18 +190,19 @@ test.describe('B-114 Reiter „Samen“', () => {
     expect(((await stored(page)).garden as Garden).rounds).toBe(2); // kein Wachstum
 
     await hold(page, '.app-header__icon');
-    await page.getByRole('tab', { name: 'Samen' }).click();
+    await openSection(page, 'Garten');
     for (const name of ['Aktueller Samen', 'Stufe', 'Fortschritt']) {
       await expect(slider(page, name)).toBeDisabled();
     }
     await btn(page, 'Sonnenblume').click();
     await expect(slider(page, 'Aktueller Samen')).toBeEnabled();
+    await btn(page, 'Zurück').click(); // B-90: zur Übersicht
     await btn(page, 'Zurück').click();
     await expect(btn(page, 'Mein Garten')).toBeVisible();
   });
 
   test(
-    'AT-114.6: Reiter passt, Regler ≥ 44 px, Kacheln groß genug, eine Spalte',
+    'AT-114.6: Seite „Garten“ passt, Regler ≥ 44 px, Kacheln groß genug, eine Spalte',
     {
       tag: '@layout',
     },
@@ -205,10 +226,12 @@ test.describe('B-114 Reiter „Samen“', () => {
         const b = (await btn(page, name).boundingBox())!;
         expect(b.height, name).toBeGreaterThanOrEqual(minSize(88));
       }
-      // drei Reiter überdecken den Titel nicht
+      // B-90: Seitentitel links und Kind rechts überdecken den App-Titel nicht
       const brand = (await page.locator('.app-header__brand').boundingBox())!;
-      const tabs = (await page.locator('.admin__tabs').boundingBox())!;
-      expect(brand.x + brand.width).toBeLessThanOrEqual(tabs.x);
+      const start = (await page.locator('.admin__header-start').boundingBox())!;
+      const child = (await page.locator('.admin__for').boundingBox())!;
+      expect(start.x + start.width).toBeLessThanOrEqual(brand.x);
+      expect(brand.x + brand.width).toBeLessThanOrEqual(child.x);
       expect(await overflow(page)).toEqual([]);
       // Bild zur Abnahme
       await page.screenshot({ path: test.info().outputPath('samen.png') });

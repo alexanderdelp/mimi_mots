@@ -186,22 +186,49 @@ export async function sleepView(page: Page) {
 export async function adminView(page: Page) {
   await page.goto('./');
   await hold(page, '.app-header__icon');
+  await expect(page.locator('[data-view="admin"] .admin__overview')).toBeVisible();
+}
+
+/** B-90: Seiten des Elternbereichs (je eine Karte in der Übersicht). */
+export type AdminSection = 'Wörter' | 'Garten' | 'Runde' | 'Begleiter' | 'Gerät' | 'Kinder';
+
+const SECTION_KEY: Record<AdminSection, string> = {
+  Wörter: 'woerter',
+  Garten: 'garten',
+  Runde: 'runde',
+  Begleiter: 'begleiter',
+  Gerät: 'geraet',
+  Kinder: 'kinder',
+};
+
+/** B-90: Seite im Elternbereich öffnen – von einer anderen Seite erst zurück zur Übersicht. */
+export async function openSection(page: Page, title: AdminSection) {
   await expect(page.locator('[data-view="admin"]')).toBeVisible();
+  const overview = page.locator('[data-view="admin"] .admin__overview');
+  if (!(await overview.isVisible())) await btn(page, 'Zurück').click();
+  await expect(overview).toBeVisible();
+  await page.locator(`.admin__card[data-section="${SECTION_KEY[title]}"]`).click();
+  await expect(section(page, title)).toBeVisible();
 }
 
-/** B-100: Elternbereich, Reiter „Sonstiges“. */
-export async function adminOtherView(page: Page) {
-  await adminView(page);
-  await page.getByRole('tab', { name: 'Sonstiges' }).click();
-  await expect(page.locator('.admin__other:not(.admin__garden)')).toBeVisible();
+/** B-90: Elternbereich verlassen – von einer Seite erst zur Übersicht, dann hinaus. */
+export async function leaveAdmin(page: Page) {
+  const overview = page.locator('[data-view="admin"] .admin__overview');
+  if (!(await overview.isVisible())) await btn(page, 'Zurück').click();
+  await expect(overview).toBeVisible();
+  await btn(page, 'Zurück').click();
+  await expect(page.locator('[data-view="admin"]')).toHaveCount(0);
 }
 
-/** B-114: Elternbereich, Reiter „Samen“. */
-export async function adminGardenView(page: Page) {
+/** B-90: eine Seite des Elternbereichs (Bereich mit ihrem Titel). */
+export const section = (page: Page, title: AdminSection) =>
+  page.locator(`[data-view="admin"] [role="region"][aria-label="${title}"]`);
+
+/** B-90: Elternbereich öffnen und gleich eine Seite. */
+export const adminSectionView = (title: AdminSection) => async (page: Page) => {
   await adminView(page);
-  await page.getByRole('tab', { name: 'Samen' }).click();
-  await expect(page.locator('.admin__garden')).toBeVisible();
-}
+  await openSection(page, title);
+};
 
 /** Ansichten für die Prüfungen: Name, Vorbereitung, Weg dorthin. */
 export const VIEWS: { name: string; seed?: Seed; open: (page: Page) => Promise<void> }[] = [
@@ -225,9 +252,13 @@ export const VIEWS: { name: string; seed?: Seed; open: (page: Page) => Promise<v
     seed: { sleeping: ['mimi', 'mots'] },
     open: sleepView,
   },
-  { name: 'elternbereich', seed: {}, open: adminView },
-  { name: 'elternbereich-sonstiges', seed: {}, open: adminOtherView },
-  { name: 'elternbereich-samen', seed: {}, open: adminGardenView }, // B-114
+  { name: 'elternbereich', seed: {}, open: adminView }, // B-90: Übersicht mit Karten
+  { name: 'elternbereich-woerter', seed: {}, open: adminSectionView('Wörter') },
+  { name: 'elternbereich-garten', seed: {}, open: adminSectionView('Garten') }, // B-114
+  { name: 'elternbereich-runde', seed: {}, open: adminSectionView('Runde') },
+  { name: 'elternbereich-begleiter', seed: {}, open: adminSectionView('Begleiter') },
+  { name: 'elternbereich-geraet', seed: {}, open: adminSectionView('Gerät') },
+  { name: 'elternbereich-kinder', seed: {}, open: adminSectionView('Kinder') },
 ];
 
 /** Kein Scrollen, kein sichtbares Element über den Rand (Rundungen auf halbe Pixel). */

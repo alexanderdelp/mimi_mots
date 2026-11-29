@@ -1,10 +1,10 @@
 import { expect, test, type Page } from './fixtures';
-import { hold, lowContrast, overflow, prepare, settle } from './views';
+import { hold, lowContrast, openSection, overflow, prepare, settle } from './views';
 
-/** Elternbereich öffnen, Reiter „Sonstiges“. */
+/** Elternbereich öffnen, Seite „Gerät“ (B-90). */
 async function openOther(page: Page) {
   await hold(page, '.app-header__icon');
-  await page.getByRole('tab', { name: 'Sonstiges' }).click();
+  await openSection(page, 'Gerät');
   await settle(page);
 }
 
@@ -19,7 +19,7 @@ const precached = (page: Page) =>
 const label = (page: Page) => page.locator('.admin__offline-text');
 
 test.describe('B-120 Offline-Anzeige im Elternbereich', () => {
-  test('AT-120.1: nach der Installation „Bereit · N Dateien“, im Reiter „Sprachen“ nicht', async ({
+  test('AT-120.1: nach der Installation „Bereit · N Dateien“, auf der Seite „Wörter“ nicht', async ({
     page,
   }) => {
     await page.goto('./');
@@ -32,7 +32,7 @@ test.describe('B-120 Offline-Anzeige im Elternbereich', () => {
     expect(n).toBeGreaterThan(100);
     await expect(label(page)).toHaveText(new RegExp(`^Bereit · ${n} Dateien`));
 
-    await page.getByRole('tab', { name: 'Sprachen' }).click();
+    await openSection(page, 'Wörter');
     await expect(label(page)).toBeHidden();
   });
 

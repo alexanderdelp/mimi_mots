@@ -1,6 +1,6 @@
 import { expect, isPhone, test, type Page } from './fixtures';
 import { vocabularyIds } from './helpers';
-import { btn, hold, prepare, stored, storeOnce } from './views';
+import { btn, hold, openSection, prepare, stored, storeOnce } from './views';
 
 const entry = { box: 3, seen: 4, lastSeenAt: '2026-10-29T10:00:00.000Z' };
 const word = (page: Page, id: string) => page.locator(`.admin__word[data-word-id="${id}"]`);
@@ -20,6 +20,7 @@ async function seed(page: Page, disabled: string[] = [], tutorialDone = true) {
 async function openAdmin(page: Page) {
   await page.goto('./');
   await hold(page, '.app-header__icon');
+  await openSection(page, 'Wörter'); // B-90: Seite statt Reiter „Sprachen“
   await expect(page.locator('[data-view="admin"]')).toBeVisible();
 }
 

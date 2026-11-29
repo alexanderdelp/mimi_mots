@@ -1,11 +1,11 @@
 import { expect, minSize, test, type Page } from './fixtures';
-import { btn, hold, overflow, prepare, stored } from './views';
+import { btn, hold, leaveAdmin, openSection, overflow, prepare, stored } from './views';
 
 const view = (page: Page, name: string) => page.locator(`[data-view="${name}"]`);
 
 async function openOther(page: Page) {
   await hold(page, '.app-header__icon');
-  await page.getByRole('tab', { name: 'Sonstiges' }).click();
+  await openSection(page, 'Begleiter');
 }
 
 test.describe('B-94 Tiere einzeln wecken und schlafen legen', () => {
@@ -17,7 +17,9 @@ test.describe('B-94 Tiere einzeln wecken und schlafen legen', () => {
       await page.goto('./');
       await openOther(page);
       await expect(btn(page, 'Tiere aufwecken')).toHaveCount(0);
-      await expect(view(page, 'admin').locator('.avatar, img[src*="avatars"]')).toHaveCount(0);
+      await expect(
+        view(page, 'admin').locator('.avatar, img[src*="avatars"]:not(.admin__kid-face)'),
+      ).toHaveCount(0); // B-90: nur die Kinderkacheln
       const mimi = btn(page, 'Mimi');
       const mots = btn(page, 'Mots');
       await expect(mimi).toHaveAttribute('aria-pressed', 'true');
@@ -49,7 +51,7 @@ test.describe('B-94 Tiere einzeln wecken und schlafen legen', () => {
     expect((await stored(page)).rest).toEqual({ sleeping: ['mots'], since: '2026-10-30' });
 
     // ein Tier schläft → Startseite, es ist ausgegraut mit Schlafbild, das andere vorgewählt
-    await btn(page, 'Zurück').click();
+    await leaveAdmin(page);
     await expect(view(page, 'start')).toBeVisible();
     await expect(btn(page, 'Mots')).toBeDisabled();
     await expect(btn(page, 'Mots').locator('img')).toHaveAttribute('src', /pony_sleeping/);
@@ -62,7 +64,7 @@ test.describe('B-94 Tiere einzeln wecken und schlafen legen', () => {
       sleeping: ['mimi', 'mots'],
       since: '2026-10-30',
     });
-    await btn(page, 'Zurück').click();
+    await leaveAdmin(page);
     await expect(view(page, 'sleep')).toBeVisible();
 
     // wecken: eins nach dem anderen; schläft keins mehr, ist `since` leer
@@ -71,7 +73,7 @@ test.describe('B-94 Tiere einzeln wecken und schlafen legen', () => {
     expect((await stored(page)).rest).toEqual({ sleeping: ['mimi'], since: '2026-10-30' });
     await btn(page, 'Mimi').click();
     expect((await stored(page)).rest).toEqual({ sleeping: [], since: null });
-    await btn(page, 'Zurück').click();
+    await leaveAdmin(page);
     await expect(view(page, 'start')).toBeVisible();
     await expect(btn(page, 'Mimi')).toBeEnabled();
     await expect(btn(page, 'Mots')).toBeEnabled();
@@ -83,7 +85,7 @@ test.describe('B-94 Tiere einzeln wecken und schlafen legen', () => {
     await openOther(page);
     await btn(page, 'Mimi').click();
     await btn(page, 'Mots').click();
-    await btn(page, 'Zurück').click();
+    await leaveAdmin(page);
     await expect(view(page, 'sleep')).toBeVisible();
     await page.clock.setSystemTime(new Date(2026, 9, 31, 8, 0));
     await page.reload();

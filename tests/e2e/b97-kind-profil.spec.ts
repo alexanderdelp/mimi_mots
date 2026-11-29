@@ -1,17 +1,19 @@
 // B-97: Kind-Profil und Begrüßung – erster Bildschirm, Name, Speicherformat v2.
 import { CHILD_ID, expect, isPhone, test, type Page } from './fixtures';
 import {
-  KEY,
   btn,
   childStore,
   hold,
   keepGreeting,
+  KEY,
+  leaveAdmin,
+  openSection,
   overflow,
   prepare,
   revealedView,
-  storeOnce,
   stored,
   storedAll,
+  storeOnce,
 } from './views';
 
 const view = (page: Page, name: string) => page.locator(`[data-view="${name}"]`);
@@ -81,9 +83,9 @@ test.describe('B-97 Begrüßung ohne Namen', () => {
     await expect(view(page, 'sleep')).toBeVisible();
     await expect(page.locator('.app-header__name')).toHaveCount(0);
     await hold(page, '.app-header__icon');
-    await page.getByRole('tab', { name: 'Sonstiges' }).click();
+    await openSection(page, 'Begleiter');
     await btn(page, 'Mimi').click(); // aufwecken
-    await btn(page, 'Zurück').click();
+    await leaveAdmin(page);
     await expect(view(page, 'welcome')).toBeVisible();
     await expect(page.getByText('Wie heißt du?')).toBeVisible();
   });
@@ -199,7 +201,8 @@ test.describe('B-97 Begrüßung mit Namen', () => {
     await expect(view(page, 'welcome')).toBeVisible();
     await hold(page, '.app-header__icon');
     await expect(view(page, 'admin')).toBeVisible();
-    await expect(page.locator('.app-header__name')).toHaveCount(0);
+    // Übersicht: kein Name rechts oben (er steht nur auf den Seiten, B-90)
+    await expect(page.locator('.app-header__name:visible')).toHaveCount(0);
     await btn(page, 'Zurück').click();
     await expect(view(page, 'welcome')).toBeVisible();
   });
