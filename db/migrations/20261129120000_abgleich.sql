@@ -151,6 +151,9 @@ $$;
 revoke all on function sync_push(jsonb, jsonb), sync_pull(timestamptz) from public;
 grant execute on function sync_push(jsonb, jsonb), sync_pull(timestamptz) to authenticated;
 
+-- Data API (PostgREST): neue Tabellen und Funktionen gleich bekannt machen
+notify pgrst, 'reload schema';
+
 -- migrate:down
 
 drop function sync_pull(timestamptz);
