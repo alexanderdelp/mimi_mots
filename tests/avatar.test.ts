@@ -1,11 +1,16 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import {
   COMPANIONS,
   POSES,
   avatarUrl,
+  bothSleepingUrl,
+  cartwheelAvatarUrl,
   createAvatar,
+  imageUrl,
+  isXmas,
+  sleepingAvatarUrl,
   preloadAvatars,
   type Companion,
   type Pose,
@@ -111,5 +116,72 @@ describe('Flaggen und Icons', () => {
     'icon-maskable-512.png',
   ])('icons/%s liegt in public/', (file) => {
     expect(existsSync(`public/icons/${file}`)).toBe(true);
+  });
+});
+
+// B-121: im Dezember mit Weihnachtsmütze
+describe('Weihnachtsmütze (B-121)', () => {
+  const g = globalThis as { __xmas?: boolean };
+  beforeEach(() => {
+    delete g.__xmas; // hier zählt das Datum (tests/setup.ts legt sonst „ohne Mütze“ fest)
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    g.__xmas = false;
+  });
+
+  const allNames = [
+    ...COMPANIONS.flatMap((c) => POSES.map((p) => expectedFiles[c][p])),
+    'cat_sleeping',
+    'pony_sleeping',
+    'cat_cartwheel',
+    'pony_cartwheel',
+    'both_sleeping',
+  ];
+
+  it('nur im Dezember (Ortszeit), vom 1. bis zum 31.', () => {
+    expect(isXmas(new Date(2026, 10, 30, 23, 59))).toBe(false);
+    expect(isXmas(new Date(2026, 11, 1, 0, 0))).toBe(true);
+    expect(isXmas(new Date(2026, 11, 24, 18, 0))).toBe(true);
+    expect(isXmas(new Date(2026, 11, 31, 23, 59))).toBe(true);
+    expect(isXmas(new Date(2027, 0, 1, 0, 0))).toBe(false);
+    expect(isXmas(new Date(2026, 5, 15))).toBe(false);
+  });
+
+  it('im Dezember zeigen alle Bildadressen auf die Fassung mit Mütze', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 10, 9, 0));
+    const base = `${import.meta.env.BASE_URL}avatars/xmas/`;
+    expect(avatarUrl('mimi', 'winkt')).toBe(`${base}cat_waving.webp`);
+    expect(sleepingAvatarUrl('mots')).toBe(`${base}pony_sleeping.webp`);
+    expect(cartwheelAvatarUrl('mimi')).toBe(`${base}cat_cartwheel.webp`);
+    expect(bothSleepingUrl()).toBe(`${base}both_sleeping.webp`);
+  });
+
+  it('außerhalb des Dezembers die Originale', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 10, 29, 9, 0));
+    expect(avatarUrl('mots', 'ruhig')).toBe(`${import.meta.env.BASE_URL}avatars/pony_sitting.png`);
+    expect(bothSleepingUrl()).toBe(`${import.meta.env.BASE_URL}avatars/both_sleeping.png`);
+  });
+
+  it.each(allNames)('%s gibt es mit Mütze, als WebP in Originalgröße', (name) => {
+    const path = publicPath(imageUrl(name, true));
+    expect(existsSync(path)).toBe(true);
+    const buf = readFileSync(path);
+    expect(buf.subarray(0, 4).toString('ascii')).toBe('RIFF');
+    expect(buf.subarray(8, 12).toString('ascii')).toBe('WEBP');
+    // VP8X-Kopf (mit Alphakanal): Breite/Höhe − 1 als 24-Bit-Zahlen ab Byte 24
+    expect(buf.subarray(12, 16).toString('ascii')).toBe('VP8X');
+    const size = { width: buf.readUIntLE(24, 3) + 1, height: buf.readUIntLE(27, 3) + 1 };
+    expect(size).toEqual(pngSize(publicPath(imageUrl(name, false))));
+  });
+
+  it('alle Mützenbilder zusammen bleiben klein (unter 800 KB, Leitprinzip 5)', () => {
+    const total = allNames.reduce(
+      (sum, name) => sum + readFileSync(publicPath(imageUrl(name, true))).length,
+      0,
+    );
+    expect(total).toBeLessThan(800 * 1024);
   });
 });
