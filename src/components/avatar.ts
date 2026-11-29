@@ -18,23 +18,42 @@ const POSE_FILE: Record<Pose, string> = {
   winkt: 'waving',
 };
 
+/** B-121: Im Dezember (Ortszeit des Geräts) tragen Mimi und Mots eine Weihnachtsmütze. */
+export function isXmas(now: Date = new Date()): boolean {
+  return now.getMonth() === 11;
+}
+
+/** Mütze jetzt zeigen? Die E2E-Tests legen das über `window.__xmas` fest, damit sie nicht vom
+ *  Monat abhängen, in dem sie laufen (tests/e2e/fixtures.ts, Option `xmas`). */
+function showXmas(): boolean {
+  const forced = (globalThis as { __xmas?: unknown }).__xmas;
+  return typeof forced === 'boolean' ? forced : isXmas();
+}
+
+/** Adresse eines Avatarbilds; im Dezember die Fassung mit Mütze (B-121, `npm run hats`). */
+export function imageUrl(name: string, xmas: boolean = showXmas()): string {
+  return xmas
+    ? `${import.meta.env.BASE_URL}avatars/xmas/${name}.webp`
+    : `${import.meta.env.BASE_URL}avatars/${name}.png`;
+}
+
 export function avatarUrl(companion: Companion, pose: Pose): string {
-  return `${import.meta.env.BASE_URL}avatars/${FILE_PREFIX[companion]}_${POSE_FILE[pose]}.png`;
+  return imageUrl(`${FILE_PREFIX[companion]}_${POSE_FILE[pose]}`);
 }
 
 /** Schlafbild eines Begleiters (B-65, Grafik seit B-77). */
 export function sleepingAvatarUrl(companion: Companion): string {
-  return `${import.meta.env.BASE_URL}avatars/${FILE_PREFIX[companion]}_sleeping.png`;
+  return imageUrl(`${FILE_PREFIX[companion]}_sleeping`);
 }
 
 /** Begleiter beim Radschlagen, für den Hochformat-Hinweis (B-72, Grafik seit B-77). */
 export function cartwheelAvatarUrl(companion: Companion): string {
-  return `${import.meta.env.BASE_URL}avatars/${FILE_PREFIX[companion]}_cartwheel.png`;
+  return imageUrl(`${FILE_PREFIX[companion]}_cartwheel`);
 }
 
 /** Beide Begleiter schlafend, für die Schlafseite (B-65). */
 export function bothSleepingUrl(): string {
-  return `${import.meta.env.BASE_URL}avatars/both_sleeping.png`;
+  return imageUrl('both_sleeping');
 }
 
 // Vorgeladene Bilder bleiben referenziert, damit der Browser sie im Speicher hält.

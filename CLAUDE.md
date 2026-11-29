@@ -45,6 +45,7 @@ npm run test:e2e     # Playwright (WebKit, iPad quer + iPhone 852 × 393)
 npm run lint         # ESLint + Prettier-Check (npm run format behebt Formatfehler)
 npm run icons        # App-Icons (PNG) aus public/icons/*.svg neu rendern
 npm run flowers      # Blumenbilder (public/flowers/) aus assets/blumen.png zerschneiden (B-109)
+npm run hats         # Avatare mit Weihnachtsmütze (public/avatars/xmas/, im Dezember, B-121)
 npm run audio        # scripts/generate_audio.py – erzeugt fehlende MP3s (lokal, Python)
 npm run audio -- --candidates --lang en   # Stimmoptionen für tools/stimmwahl.html (B-78; auch fr, ja)
 npm run test:audio   # Tests des Audio-Skripts (Python)
@@ -59,6 +60,7 @@ public/
              cat_cartwheel.png, pony_cartwheel.png (B-72/B-77)
              (Originaldateien, transparente PNGs; Posen 384 × 440 unverändert übernehmen,
              Schlaf- und Radschlagbilder verkleinert, B-77)
+             xmas/<name>.webp: dieselben Bilder mit Weihnachtsmütze, im Dezember (B-121)
   flowers/   <sunflower|peony|clematis>_<seed|planted|sprout|plant|bud|bloom>.webp (B-109,
              aus assets/blumen.png per npm run flowers)
   flags/     flag_gb.svg, flag_fr.svg, flag_jp.svg (scharfe Vektorflaggen)
@@ -95,7 +97,7 @@ src/
                      sleep/admin/words/seed/garden/portrait.css (B-92)
 assets/              Quellbilder, die nicht ausgeliefert werden (blumen.png)
 scripts/             generate_audio.py (+ melo_synth.py, test_generate_audio.py), render-icons.mjs,
-                     split-flowers.mjs,
+                     split-flowers.mjs, xmas-hats.mjs,
                      run-python.mjs
 tools/               hoerpruefung.html, stimmwahl.html, api-test.html (nur Dev-Server, B-104), telegram.mjs
 audio-choices.json   Stimmwahl je Wort (B-78); audio-check.md: Hörprüfliste

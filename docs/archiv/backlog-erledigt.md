@@ -566,3 +566,9 @@ Erledigte Aufgaben aus `backlog.md` samt Akzeptanztests und Notizen, wörtlich w
   - AT-120.5: Ohne Service Worker (gesperrt) steht „Kein Service Worker“.
   - AT-120.6: „Sonstiges“ mit der neuen Zeile passt auf alle Viewports, Kontrast ok.
   - AT-120.7: Reiter in der Reihenfolge „Sprachen“, „Samen“, „Sonstiges“ (AT-114 angepasst).
+- [x] **B-121 Weihnachtsmützen im Dezember** (Wunsch 2026-11-29, vorgezogen vor B-90): Im Dezember (1.–31., Ortszeit des Geräts) tragen Mimi und Mots überall eine Weihnachtsmütze – in allen vier Posen, schlafend, beim Radschlagen (Hochformat) und auf der Schlafseite. Umsetzung: Mütze als kleine Vektorgrafik, je Bild an Kopf, Größe und Neigung angepasst und per Skript fest ins Bild gerechnet (`npm run hats`, `scripts/xmas-hats.mjs` → `public/avatars/xmas/*.webp`, gleiche Größe wie die Originale, zusammen ca. 0,5 MB, offline im Precache). Die Avatare bleiben statische Bilder (Leitprinzip 4), umgeschaltet wird nur die Bildadresse (`src/components/avatar.ts`). Tests hängen nicht vom Monat ab (Fixture-Option `xmas`, `tests/setup.ts`).
+  - AT-121.1: Am 10. Dezember zeigen Begrüßung, Startseite (beide Begleiter), Lernrunde (Sprechen und Hören, auch nach Posenwechsel), Abschluss und Samenwahl die Begleiter mit Mütze (`avatars/xmas/…webp`).
+  - AT-121.2: Am 29. November und am 1. Januar ohne Mütze (Originale `avatars/…png`).
+  - AT-121.3: Am 10. Dezember mit Mütze: schlafende Begleiter auf der Startseite, Schlafseite (beide schlafen) und Hochformat-Hinweis (Radschlag).
+  - AT-121.4: Alle Mützenbilder werden geladen (kein 404) und liegen im Precache des Service Workers – im Dezember startet die App auch offline mit Mütze.
+  - AT-121.5: Die Startseite mit Mütze passt auf alle Viewports, nichts läuft über (Mütze bleibt im Bild).

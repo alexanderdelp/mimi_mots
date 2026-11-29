@@ -78,5 +78,6 @@ export default defineConfig({
   test: {
     environment: 'node', // B-91: DOM-Tests wählen jsdom selbst (@vitest-environment jsdom)
     include: ['tests/**/*.test.ts'],
+    setupFiles: ['tests/setup.ts'], // B-121: ohne Weihnachtsmütze, egal in welchem Monat
   },
 });
