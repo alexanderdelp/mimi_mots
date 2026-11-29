@@ -95,6 +95,10 @@ export async function proxy(
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const { pathname } = new URL(request.url);
+    if (pathname.startsWith('/api/') && !(env.NEON_AUTH_URL && env.NEON_DATA_URL)) {
+      // Einstellung fehlt (z. B. `vars` nicht im Block `previews`): klarer Fehler statt Absturz
+      return new Response('not configured', { status: 503 });
+    }
     if (pathname === AUTH_PREFIX || pathname.startsWith(`${AUTH_PREFIX}/`)) {
       return proxy(request, env.NEON_AUTH_URL, AUTH_PREFIX, {
         cookies: true,

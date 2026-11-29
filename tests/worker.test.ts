@@ -103,5 +103,9 @@ describe('B-122 Worker vor Neon', () => {
     expect(wrangler).toMatch(/"run_worker_first": \["\/api\/\*"\]/);
     expect(wrangler).toContain(`"NEON_AUTH_URL": "${NEON_AUTH_URL}"`);
     expect(wrangler).toContain(`"NEON_DATA_URL": "${NEON_DATA_URL}"`);
+    // Vorschauen übernehmen `vars` nicht – dieselben Werte stehen im Block `previews`
+    for (const name of ['NEON_AUTH_URL', 'NEON_DATA_URL', 'NEON_AUTH_ORIGIN']) {
+      expect(wrangler.match(new RegExp(`"${name}": "[^"]+"`, 'g')), name).toHaveLength(2);
+    }
   });
 });
