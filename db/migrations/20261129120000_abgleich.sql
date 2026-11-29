@@ -122,7 +122,7 @@ $$;
 -- Abholen: alles, was seit `p_since` in der Datenbank geändert wurde (null = alles), dazu die
 -- Zeit der Datenbank als nächster Merkpunkt.
 create function sync_pull(p_since timestamptz) returns jsonb
-  language plpgsql stable security invoker set search_path = public, pg_temp
+  language plpgsql security invoker set search_path = public, pg_temp
 as $$
 declare
   result jsonb;

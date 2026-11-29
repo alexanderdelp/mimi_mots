@@ -32,7 +32,7 @@ Fachliche Anforderungen (aktueller Stand): `anforderungen.md`. Offene Aufgaben u
   - `release` ist geschützt: nie direkt pushen, nur PR `main` → `release` nach Freigabe des Menschen (CI-Job `release-source`, Hook `scripts/git-hooks/pre-push`, aktivieren mit `git config core.hooksPath scripts/git-hooks`). `previews: {}` in `wrangler.jsonc` ist Pflicht für `wrangler preview`.
   - Cloudflare-Zugang: `~/.config/mimi_mots/cloudflare.env` (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`; Account-Token, nie ausgeben). Laden mit `set -a; . ~/.config/mimi_mots/cloudflare.env; set +a`. Workers Builds: zwei Trigger mit dem Build-Token „mimimots build token“ – `release` → `npx wrangler deploy`, „Vorschau (main, Feature-Branches)“ (alle Branches außer `release`) → `npx wrangler preview`. Die Builds-API (`/accounts/<id>/builds/…`: Trigger, Tokens, Builds und Logs, Build anstoßen) nimmt nur Benutzer-Tokens: dafür `CLOUDFLARE_BUILDS_API_TOKEN` in derselben Datei (Benutzer-Token mit Workers CI: Edit, nie ausgeben). Nicht mehr von Hand ausliefern – das machen die Trigger.
   - GitHub Pages (bis 0.6.0, `https://alexanderdelp.github.io/mimi_mots/`) bleibt mit dem alten Stand stehen und wird nicht mehr gebaut – dort läuft noch eine Installation auf dem iPad.
-- **Datenbank (geplant, noch nicht angebunden):** Neon-Projekt `mimi_mots` (Region Frankfurt; Postgres mit Neon Auth und Data API) – Einstellungen und Vorgehen in `backlog.md` unter „Später“ → „Lernstand in einer Datenbank sichern“. Bis dahin gilt Leitprinzip 6 unverändert.
+- **Datenbank (B-122):** Neon-Projekt `mimi_mots` (Frankfurt; Postgres, Neon Auth, Data API mit RLS). Anmeldung im Elternbereich (Gerät) nur per Code an die Mail; der Worker (`worker/index.ts`) leitet `/api/auth/*` an Neon Auth und `/api/data/*` an die Data API weiter, damit das Sitzungs-Cookie zur eigenen Adresse gehört (lokal macht das der Vite-Proxy, `tools/neon.ts`). Abgleich in `src/sync/` (`merge.ts` rein, `api.ts` nur `fetch`, `sync.ts` Steuerung, eigener Schlüssel `mimi-mots:sync:v1`). Migrationen: `db/migrations/*.sql` (dbmate), nur ergänzen, nie ändern; Workflow `db.yml` spielt sie je PR auf einen Neon-Branch `pr-<Nr>` und nach dem Merge in `main` in die echte Datenbank. Zugang lokal: `~/.config/mimi_mots/neon.env` (`DATABASE_URL`, `NEON_API_KEY`; nie ausgeben), laden mit `set -a; . ~/.config/mimi_mots/neon.env; set +a`. An Daten kommen nur Mail-Adressen in `allowed_emails` (von Hand per psql bzw. Skript, nie im Repo). Mails über Brevo (Custom SMTP in Neon). E2E-Tests ersetzen Neon durch `tests/e2e/neon.ts`.
 
 ## Befehle
 ```bash
@@ -49,6 +49,9 @@ npm run hats         # Avatare mit Weihnachtsmütze (public/avatars/xmas/, im De
 npm run audio        # scripts/generate_audio.py – erzeugt fehlende MP3s (lokal, Python)
 npm run audio -- --candidates --lang en   # Stimmoptionen für tools/stimmwahl.html (B-78; auch fr, ja)
 npm run test:audio   # Tests des Audio-Skripts (Python)
+npm run db:migrate   # Migrationen einspielen (DATABASE_URL aus neon.env; sonst macht es der Workflow db.yml)
+npm run db:status    # Stand der Migrationen
+npm run db:allow -- add <mail>   # Mail-Adresse für den Abgleich freigeben (auch remove, list)
 ```
 
 ## Projektstruktur (Ziel)
@@ -89,12 +92,16 @@ src/
   views/seed.ts      Samen wählen nach einer abgeschlossenen Lernreise (B-112)
   views/garden.ts    Garten des Kinds (B-112); Logik in garden.ts (Wachstum, Samenwahl)
   views/admin.ts     Elternbereich (verstecktes Halten des Icons, B-69; Übersicht mit Karten und Seiten, B-90)
+  views/admin-sync.ts Zeile „Sichern“ auf der Seite Gerät (B-122)
   views/view.ts      Typ ViewHandle
+  sync/              Abgleich mit Neon (B-122): merge.ts, api.ts, sync.ts, index.ts
   version.ts         Versionszeile für den Elternbereich (B-98)
   components/        app-header.ts, avatar.ts, choice-tile.ts, copy-text.ts, fit-text.ts,
                      drag-move.ts, icons.ts, long-press.ts, timer-dial.ts
   styles/            tokens.css, base.css, components.css, je Ansicht welcome/start/round/end/
                      sleep/admin/words/seed/garden/portrait.css (B-92)
+worker/              Cloudflare-Worker vor den Assets, nur /api/* (B-122)
+db/migrations/       SQL-Migrationen (dbmate, B-122)
 assets/              Quellbilder, die nicht ausgeliefert werden (blumen.png)
 scripts/             generate_audio.py (+ melo_synth.py, test_generate_audio.py), render-icons.mjs,
                      split-flowers.mjs, xmas-hats.mjs,

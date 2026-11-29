@@ -18,12 +18,17 @@
     "test:audio": "node scripts/run-python.mjs scripts/test_generate_audio.py",
     "icons": "node scripts/render-icons.mjs",
     "flowers": "node scripts/split-flowers.mjs",
-    "hats": "node scripts/xmas-hats.mjs"
+    "hats": "node scripts/xmas-hats.mjs",
+    "db:migrate": "dbmate --migrations-dir db/migrations --no-dump-schema --wait up",
+    "db:status": "dbmate --migrations-dir db/migrations --no-dump-schema status",
+    "db:new": "dbmate --migrations-dir db/migrations new",
+    "db:allow": "node scripts/db-allow.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.64.1",
     "@types/node": "^26.6.6",
+    "dbmate": "^2.38.2",
     "eslint": "^10.13.0",
     "eslint-config-prettier": "^10.1.8",
     "globals": "^17.13.0",
