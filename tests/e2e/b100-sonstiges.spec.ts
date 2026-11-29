@@ -1,17 +1,17 @@
-// B-100: Reiter „Sonstiges“ – alle Bedienelemente in einer festen Spalte (Flucht), Rundendauer als
+// B-100: Einstellungen (früher Reiter „Sonstiges“, seit B-90 Seiten „Runde“, „Begleiter“, „Gerät“) – alle Bedienelemente in einer festen Spalte (Flucht), Rundendauer als
 // Schieberegler (natives range, 3 bis 10 Minuten).
 import { expect, isPhone, minSize, test, type Page } from './fixtures';
-import { btn, hold, overflow, prepare, settle, stored } from './views';
+import { btn, hold, openSection, overflow, prepare, settle, stored } from './views';
 
 const slider = (page: Page) => page.getByRole('slider', { name: 'Rundendauer' });
-/** B-114: nur im Reiter „Sonstiges“ (der Reiter „Samen“ hat eigene Regler). */
-const OTHER = '[aria-labelledby="admin-tab-sonstiges"]';
+/** B-114: nur auf der Seite „Runde“ (der Garten hat eigene Regler); B-90: Seite statt Reiter. */
+const OTHER = '[role="region"][aria-label="Runde"]';
 const minutes = (page: Page) => page.locator(`${OTHER} .admin__minutes`);
 
 async function openOther(page: Page) {
   await page.goto('./');
   await hold(page, '.app-header__icon');
-  await page.getByRole('tab', { name: 'Sonstiges' }).click();
+  await openSection(page, 'Runde');
   await settle(page);
 }
 
@@ -19,11 +19,15 @@ type Box = { x: number; y: number; width: number; height: number };
 const box = async (page: Page, selector: string): Promise<Box> =>
   (await page.locator(selector).boundingBox())!;
 
-/** Linke und rechte Kante jedes Bedienelements der Spalte. */
+/** Linke und rechte Kante jedes Bedienelements der Spalte – seit B-90 über drei Seiten (gleiche
+ *  Spalte auf jeder Seite); danach wieder auf „Runde“. */
 async function edges(page: Page) {
   const out: Record<string, [number, number]> = {};
   const span = (a: Box, b: Box = a): [number, number] => [a.x, b.x + b.width];
+  await openSection(page, 'Runde');
   out.regler = span(await box(page, `${OTHER} .admin__slider`));
+  out.bremsen = span((await btn(page, 'Bremsen').boundingBox())!);
+  await openSection(page, 'Begleiter');
   out.tiere = span(
     (await btn(page, 'Mimi').boundingBox())!,
     (await btn(page, 'Mots').boundingBox())!,
@@ -32,8 +36,9 @@ async function edges(page: Page) {
     (await btn(page, 'Tutorial sprechen').boundingBox())!,
     (await btn(page, 'Tutorial hören').boundingBox())!,
   ); // seit B-109 in einer Zeile
-  out.bremsen = span((await btn(page, 'Bremsen').boundingBox())!);
+  await openSection(page, 'Gerät');
   out.version = span(await box(page, '.admin__version-text'), await box(page, '.admin__copy'));
+  await openSection(page, 'Runde');
   return out;
 }
 
@@ -135,14 +140,17 @@ test.describe('B-100 Sonstiges: Flucht und Schieberegler', () => {
       await page.keyboard.press('End');
       await expect(minutes(page)).toHaveText('10 Min.');
       expectAligned(await edges(page), column);
+      await slider(page).focus(); // edges() wechselt die Seiten
       await page.keyboard.press('Home');
       await expect(minutes(page)).toHaveText('3 Min.');
       expectAligned(await edges(page), column);
+      await openSection(page, 'Begleiter');
       await btn(page, 'Tutorial sprechen').click();
       await btn(page, 'Tutorial hören').click();
-      await btn(page, 'Bremsen').click();
       await expect(btn(page, 'Tutorial sprechen')).toHaveAttribute('aria-pressed', 'true');
       await expect(btn(page, 'Tutorial hören')).toHaveAttribute('aria-pressed', 'true');
+      await openSection(page, 'Runde');
+      await btn(page, 'Bremsen').click();
       expectAligned(await edges(page), column);
       expect(await overflow(page)).toEqual([]);
     },
@@ -237,7 +245,7 @@ test.describe('B-100 Sonstiges: Flucht und Schieberegler', () => {
     // nach Neuladen wieder eingestellt
     await page.reload();
     await hold(page, '.app-header__icon');
-    await page.getByRole('tab', { name: 'Sonstiges' }).click();
+    await openSection(page, 'Runde');
     await expect(slider(page)).toHaveValue('10');
     await expect(minutes(page)).toHaveText('10 Min.');
   });
@@ -300,18 +308,25 @@ test.describe('B-100 Sonstiges: Flucht und Schieberegler', () => {
   );
 
   test(
-    'AT-100.5: Reiter „Sonstiges“ passt, Regler ≥ 44 px hoch, Buttons und Kacheln groß genug',
+    'AT-100.5: Seiten „Runde“ und „Begleiter“ passen, Regler ≥ 44 px hoch, Kacheln groß genug',
     { tag: '@layout' },
     async ({ page }) => {
       await prepare(page, {});
       await openOther(page);
       expect((await slider(page).boundingBox())!.height).toBeGreaterThanOrEqual(44);
-      for (const name of ['Mimi', 'Mots', 'Tutorial sprechen', 'Tutorial hören', 'Bremsen']) {
-        const b = (await btn(page, name).boundingBox())!;
-        expect(b.width, name).toBeGreaterThanOrEqual(minSize(88));
-        expect(b.height, name).toBeGreaterThanOrEqual(minSize(88));
+      const pages = [
+        ['Runde', ['Bremsen']],
+        ['Begleiter', ['Mimi', 'Mots', 'Tutorial sprechen', 'Tutorial hören']],
+      ] as const;
+      for (const [title, names] of pages) {
+        await openSection(page, title);
+        for (const name of names) {
+          const b = (await btn(page, name).boundingBox())!;
+          expect(b.width, name).toBeGreaterThanOrEqual(minSize(88));
+          expect(b.height, name).toBeGreaterThanOrEqual(minSize(88));
+        }
+        expect(await overflow(page)).toEqual([]);
       }
-      expect(await overflow(page)).toEqual([]);
     },
   );
 });

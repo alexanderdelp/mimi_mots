@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures';
 import { enableLanguages, vocabularyIds } from './helpers';
-import { btn, hold, storeOnce } from './views';
+import { btn, hold, openSection, storeOnce } from './views';
 
 // B-91: Halten über die Testuhr statt echter Wartezeit
 test.beforeEach(async ({ page }) => {
@@ -42,6 +42,7 @@ test.describe('B-84 Nur Wörter mit gewählter Aufnahme', () => {
     await enableLanguages(page, ['fr']);
     await page.goto('./');
     await hold(page, '.app-header__icon');
+    await openSection(page, 'Wörter'); // B-90: Seite statt Reiter „Sprachen“
     await btn(page, 'Französisch').click();
     await expect(btn(page, 'Sprache ausschalten')).toBeDisabled();
   });
@@ -52,6 +53,7 @@ test.describe('B-84 Nur Wörter mit gewählter Aufnahme', () => {
     await enableLanguages(page, ['en', 'fr', 'ja']);
     await page.goto('./');
     await hold(page, '.app-header__icon');
+    await openSection(page, 'Wörter'); // B-90: Seite statt Reiter „Sprachen“
     await btn(page, 'Japanisch').click();
     const ids = await page
       .locator('.admin__word')

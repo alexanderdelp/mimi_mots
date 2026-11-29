@@ -1,6 +1,6 @@
 import { expect, test, type Page } from './fixtures';
 import { fakeMedia } from './helpers';
-import { btn, hold, storeOnce, stored } from './views';
+import { btn, hold, leaveAdmin, openSection, stored, storeOnce } from './views';
 
 const view = (page: Page, name: string) => page.locator(`[data-view="${name}"]`);
 
@@ -121,10 +121,10 @@ test.describe('B-65 Schlafende Begleiter', () => {
     await page.goto('./');
     await hold(page, '[data-view="sleep"] .app-header__icon', 1100);
     await expect(view(page, 'admin')).toBeVisible();
-    await page.getByRole('tab', { name: 'Sonstiges' }).click(); // B-83
+    await openSection(page, 'Begleiter'); // B-83, seit B-90 Seite
     await btn(page, 'Mimi').click(); // B-94: einzeln
     await btn(page, 'Mots').click();
-    await btn(page, 'Zurück').click();
+    await leaveAdmin(page);
     await expect(view(page, 'start')).toBeVisible();
     for (const name of ['Mimi', 'Mots', 'Sprechen', 'Hören']) {
       await expect(btn(page, name)).toBeEnabled();

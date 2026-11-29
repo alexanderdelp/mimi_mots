@@ -3,7 +3,7 @@
 import { expect, test, type Page } from './fixtures';
 import { mediaCalls } from './helpers';
 import words from '../../src/data/words.json' with { type: 'json' };
-import { btn, hold, listenView, prepare, stored, storeOnce } from './views';
+import { btn, hold, listenView, openSection, prepare, stored, storeOnce } from './views';
 
 const view = (page: Page, name: string) => page.locator(`[data-view="${name}"]`);
 const plays = async (page: Page) =>
@@ -97,6 +97,7 @@ test.describe('B-89 Hörrunde', () => {
       });
       await page.goto('./');
       await hold(page, '.app-header__icon');
+      await openSection(page, 'Wörter'); // B-90: Seite statt Reiter „Sprachen“
       await expect(view(page, 'admin')).toBeVisible();
       const level = (name: string) =>
         page.locator(`.admin__level[data-level="${name}"] .admin__word`);
@@ -222,7 +223,7 @@ test.describe('B-89 Tutorial der Hörrunde', () => {
       await seed(page, { tutorialDone: true, listenTutorialDone: true });
       await page.goto('./');
       await hold(page, '.app-header__icon');
-      await page.getByRole('tab', { name: 'Sonstiges' }).click();
+      await openSection(page, 'Begleiter');
       await expect(page.locator('.admin__title')).toContainText([
         'Tutorial', // seit B-109 eine Zeile für beide Modi
       ]);

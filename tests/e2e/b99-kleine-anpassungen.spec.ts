@@ -6,6 +6,7 @@ import {
   btn,
   hold,
   listenRevealedView,
+  openSection,
   prepare,
   revealedView,
   sleepView,
@@ -161,7 +162,7 @@ test.describe('B-99 Version kopieren', () => {
     });
     await prepare(page, {});
     await adminView(page);
-    await page.getByRole('tab', { name: 'Sonstiges' }).click();
+    await openSection(page, 'Gerät');
     const text = page.locator('.admin__version-text');
     const label = (await text.textContent())!;
     expect(label).toMatch(/^\d+\.\d+\.\d+ · /);

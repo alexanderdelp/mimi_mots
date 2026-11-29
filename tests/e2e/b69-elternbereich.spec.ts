@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './fixtures';
-import { btn, hold, storeOnce, stored } from './views';
+import { btn, hold, leaveAdmin, openSection, stored, storeOnce } from './views';
 import { vocabularyIds } from './helpers';
 
 const TODAY = new Date(2026, 9, 30, 10, 0);
@@ -76,7 +76,7 @@ test.describe('B-69 Elternbereich', () => {
     await expect(view(page, 'sleep')).toBeVisible();
 
     await hold(page, ICON, 1100);
-    await page.getByRole('tab', { name: 'Sonstiges' }).click(); // B-83
+    await openSection(page, 'Begleiter'); // B-83, seit B-90 Seite
     // B-94: jedes Tier einzeln wecken
     for (const name of ['Mimi', 'Mots']) {
       await expect(btn(page, name)).toHaveAttribute('aria-pressed', 'true');
@@ -85,7 +85,7 @@ test.describe('B-69 Elternbereich', () => {
     }
     const saved = await stored(page);
     expect(saved.rest).toMatchObject({ sleeping: [] });
-    await btn(page, 'Zurück').click();
+    await leaveAdmin(page);
     await expect(view(page, 'start')).toBeVisible();
     await expect(btn(page, 'Mots')).toBeEnabled();
   });
@@ -94,6 +94,7 @@ test.describe('B-69 Elternbereich', () => {
     await seed(page, { fr: { apfel: entry(0), hund: entry(4), katze: entry(4), maus: entry(2) } });
     await page.goto('./');
     await hold(page, ICON, 1100);
+    await openSection(page, 'Wörter'); // B-90: Seite statt Reiter „Sprachen“
     await expect(btn(page, 'Französisch')).toHaveAttribute('aria-pressed', 'true');
     await expect(level(page, '0')).toHaveCount(1);
     await expect(level(page, '0').first()).toHaveAttribute('aria-label', 'Apfel · la pomme');
@@ -115,6 +116,7 @@ test.describe('B-69 Elternbereich', () => {
     await seed(page, { fr: { apfel: entry(0), hund: entry(4) } });
     await page.goto('./');
     await hold(page, ICON, 1100);
+    await openSection(page, 'Wörter'); // B-90: Seite statt Reiter „Sprachen“
     await btn(page, 'Japanisch').click(); // ohne Lernstand: nichts zurückzusetzen
     await expect(btn(page, 'Lernstand zurücksetzen')).toBeDisabled();
     await btn(page, 'Französisch').click();

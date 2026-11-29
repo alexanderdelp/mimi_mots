@@ -1,6 +1,6 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { expect, isPhone, minSize, test, type Page } from './fixtures';
-import { btn, hold, overflow, prepare, stored, storeOnce } from './views';
+import { btn, hold, openSection, overflow, prepare, stored, storeOnce } from './views';
 
 // B-118: Italienisch ist vollständig entfernt (Entscheidung des Menschen 2026-11-14).
 const entry = { box: 2, seen: 3, lastSeenAt: '2026-10-29T10:00:00.000Z' };
@@ -72,6 +72,7 @@ test.describe('B-118 ohne Italienisch', () => {
     await seedItalian(page, ['en', 'fr', 'ja', 'it']);
     await page.goto('./');
     await hold(page, '.app-header__icon');
+    await openSection(page, 'Wörter'); // B-90: Seite statt Reiter „Sprachen“
     await expect(page.locator('[data-view="admin"]')).toBeVisible();
     const languages = page.locator('.admin__languages').getByRole('button');
     const names = await languages.evaluateAll((els) =>

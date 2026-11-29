@@ -1,8 +1,9 @@
 import { expect, test, type Page } from './fixtures';
-import { btn, hold, prepare, stored } from './views';
+import { btn, hold, leaveAdmin, openSection, prepare, stored } from './views';
 
 async function openAdmin(page: Page) {
   await hold(page, '.app-header__icon');
+  await openSection(page, 'Wörter'); // B-90: Seite statt Reiter „Sprachen“
   await expect(page.locator('[data-view="admin"]')).toBeVisible();
 }
 
@@ -43,7 +44,7 @@ test.describe('B-73/B-81 Sprachen ein-/ausschalten', () => {
     await expect(btn(page, 'Sprache ausschalten')).toBeDisabled(); // die letzte aktive
     expect((await stored(page)).enabledLanguages).toEqual(['ja']);
 
-    await btn(page, 'Zurück').click();
+    await leaveAdmin(page);
     await gone(page, 'Englisch');
     await gone(page, 'Französisch');
     await expect(btn(page, 'Japanisch')).toBeEnabled();
@@ -66,7 +67,7 @@ test.describe('B-73/B-81 Sprachen ein-/ausschalten', () => {
     await btn(page, 'Sprache einschalten').click();
     await btn(page, 'Französisch').click();
     await btn(page, 'Sprache ausschalten').click();
-    await btn(page, 'Zurück').click();
+    await leaveAdmin(page);
     for (const name of ['Englisch', 'Japanisch']) {
       await expect(btn(page, name)).toHaveAttribute('aria-pressed', 'false');
     }

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './fixtures';
-import { btn, hold, prepare, stored, storeOnce } from './views';
+import { btn, hold, openSection, prepare, section, stored, storeOnce } from './views';
 
 const SEEN = ['apfel', 'banane', 'erdbeere', 'birne', 'kirsche', 'zitrone', 'karotte'];
 
@@ -14,8 +14,6 @@ async function seed(page: Page, brakeNew?: boolean) {
   });
 }
 
-const tab = (page: Page, name: string) => page.getByRole('tab', { name });
-
 test.describe('B-82 Bremse für neue Wörter / B-83 Reiter im Elternbereich', () => {
   test('AT-82.1: keine Kachel „Nur bekannte Wörter“ auf der Startseite', async ({ page }) => {
     await prepare(page);
@@ -25,24 +23,26 @@ test.describe('B-82 Bremse für neue Wörter / B-83 Reiter im Elternbereich', ()
   });
 
   test(
-    'AT-83.1/AT-82.2/AT-86.2: Reiter „Sprachen“ und „Sonstiges“, Bremse schaltbar und gemerkt',
+    'AT-83.1/AT-82.2/AT-86.2: Seiten „Wörter“ und „Runde“ (B-90), Bremse schaltbar und gemerkt',
     { tag: '@layout' },
     async ({ page }) => {
       await prepare(page);
       await seed(page);
       await page.goto('./');
       await hold(page, '.app-header__icon');
-      await expect(tab(page, 'Sprachen')).toHaveAttribute('aria-selected', 'true');
+      await openSection(page, 'Wörter');
       await expect(btn(page, 'Lernstand zurücksetzen')).toBeVisible();
       await expect(btn(page, 'Mimi')).toBeHidden(); // B-94: Tiere einzeln
 
-      await tab(page, 'Sonstiges').click();
-      await expect(tab(page, 'Sonstiges')).toHaveAttribute('aria-selected', 'true');
+      // B-90: Tiere und Tutorials auf „Begleiter“, Bremse auf „Runde“
+      await openSection(page, 'Begleiter');
       await expect(btn(page, 'Lernstand zurücksetzen')).toBeHidden();
       await expect(btn(page, 'Mimi')).toBeVisible();
       await expect(btn(page, 'Mots')).toBeVisible();
       await expect(btn(page, 'Tutorial sprechen')).toBeVisible();
       await expect(btn(page, 'Tutorial hören')).toBeVisible(); // B-89: je Modus
+      await openSection(page, 'Runde');
+      await expect(section(page, 'Runde')).toBeVisible();
       // B-86: Auswahlkachel „Bremsen“ wie bei den Begleitern – an = lila gerahmt
       const brake = btn(page, 'Bremsen');
       await expect(brake).toHaveAttribute('aria-pressed', 'true'); // Standard: an
@@ -54,7 +54,7 @@ test.describe('B-82 Bremse für neue Wörter / B-83 Reiter im Elternbereich', ()
       expect((await stored(page)).brakeNew).toBe(false);
       await page.reload();
       await hold(page, '.app-header__icon');
-      await tab(page, 'Sonstiges').click();
+      await openSection(page, 'Runde');
       await expect(btn(page, 'Bremsen')).toHaveAttribute('aria-pressed', 'false');
     },
   );

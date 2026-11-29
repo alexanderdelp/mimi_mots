@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './fixtures';
-import { btn, hold, prepare, stored, storeOnce, TODAY } from './views';
+import { btn, hold, openSection, prepare, stored, storeOnce, TODAY } from './views';
 
 // B-106: Wörter im Elternbereich per Ziehen in eine andere Stufe legen.
 const entry = { box: 3, seen: 4, lastSeenAt: '2026-10-29T10:00:00.000Z' };
@@ -21,6 +21,7 @@ async function seed(page: Page, disabled: string[] = []) {
   });
   await page.goto('./');
   await hold(page, '.app-header__icon');
+  await openSection(page, 'Wörter'); // B-90: Seite statt Reiter „Sprachen“
   await expect(page.locator('[data-view="admin"]')).toBeVisible();
 }
 
