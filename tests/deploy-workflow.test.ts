@@ -34,12 +34,14 @@ describe('CI-Workflow', () => {
 });
 
 describe('wrangler.jsonc', () => {
-  it('Worker mimimots liefert dist/ aus, baut selbst, mit Vorschauen', () => {
+  it('Worker mimimots liefert dist/ aus, baut selbst, ohne workers.dev', () => {
     expect(wrangler).toMatch(/"name": "mimimots"/);
     expect(wrangler).toMatch(/"directory": "\.\/dist"/);
     expect(wrangler).toMatch(/"command": "npm run build"/);
     expect(wrangler).toMatch(/"previews": \{\}/); // Pflicht für `wrangler preview`
-    expect(wrangler).toMatch(/"preview_urls": true/);
+    // keine workers.dev-Adressen (2026-11-29): nur bytekaska.de, auch für Vorschauen
+    expect(wrangler).toMatch(/"workers_dev": false/);
+    expect(wrangler).toMatch(/"preview_urls": false/);
   });
 
   it('eigene Domain mit Vorschauen je Branch', () => {

@@ -383,6 +383,7 @@ Nur gültige Entscheidungen, nach Thema; Begründungen nur, wo sie für die heut
 
 ### Entwicklung und Werkzeuge
 - Arbeit in Feature-Branches mit Pull Requests; Akzeptanztests vor der Umsetzung in `backlog.md`; PR erst nach lokaler Abnahme (2026-10-29).
+- Keine workers.dev-Adressen (Nutzerentscheidung 2026-11-29, 0.12.1): Produktion und Vorschauen nur unter mimimots.bytekaska.de (`workers_dev` und `preview_urls` aus).
 - Hosting Cloudflare (seit 0.7.0, vorher GitHub Pages); App-Icon als austauschbares SVG (`npm run icons`) (B-50, B-53).
 - E2E-Tests steuern die Uhr mit Playwrights Clock-API statt eines Test-Parameters – der Produktionsbuild braucht keinen Test-Zugang (B-40).
 - Verhalten läuft nur auf 1180 × 820; Tests zu Größe, Lage, Überlauf und Screenshots tragen `@layout` und laufen auf allen Viewports. Tests mit Hochformat-Wechsel per Größenänderung nur auf iPad-Viewports (die iPhone-Emulation löst kein Orientierungs-Ereignis aus) (B-76, B-91).
