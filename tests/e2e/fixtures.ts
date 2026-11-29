@@ -4,6 +4,8 @@
 // - das Kind heißt „Lina“ (B-97) – ohne Namen mit test.use({ childName: null });
 // - die Begrüßung (B-97) wird gleich mit „Weiter“ verlassen – sie bleibt stehen mit
 //   test.use({ greeting: true }) oder per Seed `greeting: true` (views.ts);
+// - Mimi und Mots tragen keine Weihnachtsmütze (B-121), egal in welchem Monat die Tests laufen –
+//   mit Mütze test.use({ xmas: true }), nach dem echten Datum (bzw. page.clock) mit { xmas: null };
 // - Audio bleibt still und lädt nichts (silentMedia, unten) – Tests mit Blick auf die Aufrufe
 //   schreiben sie mit fakeMedia (helpers.ts) mit.
 // Tutorial und Name wirken nur beim ersten Lesen des Speichers durch die App – gespeichert wird
@@ -19,12 +21,19 @@ export const test = base.extend<{
   tutorial: boolean;
   childName: string | null;
   greeting: boolean;
+  xmas: boolean | null;
 }>({
   tutorial: [false, { option: true }],
   childName: ['Lina', { option: true }],
   greeting: [false, { option: true }],
-  page: async ({ page, tutorial, childName, greeting }, use) => {
+  xmas: [false, { option: true }],
+  page: async ({ page, tutorial, childName, greeting, xmas }, use) => {
     await silentMedia(page);
+    if (xmas !== null) {
+      await page.addInitScript((on) => {
+        (window as unknown as { __xmas: boolean }).__xmas = on;
+      }, xmas);
+    }
     if (!tutorial || childName !== null) {
       await page.addInitScript(
         ({ seen, name, id }) => {

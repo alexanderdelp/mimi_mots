@@ -399,6 +399,7 @@ Nur gültige Entscheidungen, nach Thema; Begründungen nur, wo sie für die heut
 ### Praxistest auf dem iPad (B-62, 2026-11-14)
 - Das Tutorial verwirrt: Sichtbare Buttons tun nichts, nur „Weiter“ in der Sprechblase schaltet weiter, und der Blick springt zwischen Markierung und Sprechblase; zehn Schritte sind wohl zu viele → B-116.
 - Das Kind hält das iPad mit beiden Händen; die Buttons liegen über die ganze Fläche verteilt (Lautsprecher in der Mitte) → B-117 prüft Bedienleisten am linken und rechten Rand.
+- Weihnachtsmützen (B-121): Im Dezember (Ortszeit des Geräts) tragen Mimi und Mots in allen Bildern eine Weihnachtsmütze. Die Mütze ist fest ins Bild gerechnet (eigene Bilder unter `public/avatars/xmas/`, `npm run hats`), die Avatare bleiben statisch; kein Schalter im Elternbereich.
 
 ## 12. Später
 Die Liste für später führt `backlog.md` (Abschnitt „Später“).
