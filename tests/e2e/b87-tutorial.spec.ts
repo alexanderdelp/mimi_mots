@@ -1,7 +1,7 @@
 // Tutorial (B-74, Ablauf seit B-87): der gewählte Begleiter erklärt an einem Probewort; „Weiter“
 // geht weiter (B-95), das Gemeinte wird mit dem Stift eingekreist, zu Beginn ist alles andere unscharf.
 import { expect, test, type Page } from './fixtures';
-import { btn, hold, prepare, stored } from './views';
+import { btn, hold, leaveAdmin, openSection, prepare, stored } from './views';
 
 test.use({ tutorial: true }); // hier soll das Tutorial erscheinen
 
@@ -181,12 +181,12 @@ test.describe('B-87 Tutorial', () => {
 
     // Schlafseite → Elternbereich: Tutorial zurücksetzen, aufwecken, nächste Runde zeigt es
     await hold(page, '.app-header__icon');
-    await page.getByRole('tab', { name: 'Sonstiges' }).click(); // B-83
+    await openSection(page, 'Begleiter'); // B-83, seit B-90 Seite
     await btn(page, 'Tutorial sprechen').click(); // B-108: Schalter, markiert = kommt wieder
     await expect(btn(page, 'Tutorial sprechen')).toHaveAttribute('aria-pressed', 'true');
     await btn(page, 'Mimi').click(); // B-94: einzeln wecken
     await btn(page, 'Mots').click();
-    await btn(page, 'Zurück').click();
+    await leaveAdmin(page);
     await btn(page, 'Los geht’s').click();
     await expect(bubble(page)).toHaveText(STEPS[0][0]);
   });

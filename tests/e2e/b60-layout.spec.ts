@@ -28,9 +28,13 @@ test.describe('B-60 Layout-Prüfung', () => {
     'hoerrunde-aufgedeckt',
     'abschluss',
     'schlafseite',
-    'elternbereich',
-    'elternbereich-sonstiges',
-    'elternbereich-samen', // B-114
+    'elternbereich', // B-90: Übersicht mit Karten
+    'elternbereich-woerter',
+    'elternbereich-garten', // B-114
+    'elternbereich-runde',
+    'elternbereich-begleiter',
+    'elternbereich-geraet',
+    'elternbereich-kinder',
   ]) {
     test(`AT-60.3: Screenshot ${name}`, { tag: '@layout' }, async ({ page }) => {
       const view = VIEWS.find((v) => v.name === name)!;
@@ -43,7 +47,9 @@ test.describe('B-60 Layout-Prüfung', () => {
       // unsichtbar statt maskiert – die Maske wäre so breit wie der Text und änderte das Bild
       // B-120: ebenso die Zeile „Offline“ (Zustand und Zahl der Dateien ändern sich)
       await page.addStyleTag({
-        content: '.admin__version-text, .admin__offline-text { visibility: hidden; }',
+        // B-90: ebenso die Karte „Gerät“ (Offline-Zustand und Version)
+        content:
+          '.admin__version-text, .admin__offline-text, [data-section="geraet"] .admin__card-body { visibility: hidden; }',
       });
       await expect(page).toHaveScreenshot(`${name}.png`, {
         mask: [page.locator('.round__timer')],

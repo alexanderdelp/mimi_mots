@@ -1,7 +1,20 @@
-// B-90: mehrere Kinder – Begrüßung mit Kacheln, Reiter „Kinder“ im Elternbereich, Daten je Kind.
+// B-90: mehrere Kinder – Begrüßung mit Kacheln, Elternbereich als Übersicht mit Karten (Kinder
+// oben, Seite „Kinder“), Daten je Kind.
 // Speicherformat bleibt v2 (konnte schon mehrere Kinder): ein Stand von 0.9.x bleibt erhalten.
-import { CHILD_ID, expect, test, type Page } from './fixtures';
-import { TODAY, btn, hold, overflow, settle, storeOnce, storedAll } from './views';
+import { CHILD_ID, expect, minSize, test, type Page } from './fixtures';
+import {
+  TODAY,
+  btn,
+  hold,
+  lowContrast,
+  openSection,
+  overflow,
+  section,
+  settle,
+  storeOnce,
+  storedAll,
+  type AdminSection,
+} from './views';
 
 test.use({ greeting: true });
 
@@ -13,7 +26,10 @@ const view = (page: Page, name: string) => page.locator(`[data-view="${name}"]`)
 const tiles = (page: Page) => page.locator('.welcome__child');
 const tile = (page: Page, name: string) => tiles(page).filter({ hasText: name });
 const headerName = (page: Page) => page.locator('.app-header__name');
-const childTab = (page: Page) => page.getByRole('tab', { name: 'Kinder' });
+/** Name des Kinds rechts oben auf jeder Seite des Elternbereichs. */
+const childTab = (page: Page) => page.locator('.admin__for');
+const kidTile = (page: Page, name: string) => page.locator('.admin__kid', { hasText: name });
+const card = (page: Page, key: string) => page.locator(`.admin__card[data-section="${key}"]`);
 const childRow = (page: Page, name: string) =>
   page.locator('.admin__child').filter({ hasText: name });
 const addInput = (page: Page) => page.getByRole('textbox', { name: 'Name des neuen Kinds' });
@@ -81,7 +97,7 @@ async function admin(page: Page) {
 
 async function kids(page: Page) {
   await admin(page);
-  await childTab(page).click();
+  await openSection(page, 'Kinder');
   await expect(page.locator('.admin__kids')).toBeVisible();
 }
 
@@ -90,7 +106,13 @@ async function addChild(page: Page, name: string) {
   await btn(page, 'Kind anlegen').click();
 }
 
-const leave = (page: Page) => btn(page, 'Zurück').click();
+/** Elternbereich verlassen – von einer Seite erst zur Übersicht, dann hinaus (B-90). */
+async function leave(page: Page) {
+  if (await page.locator('.admin__overview').isHidden()) await btn(page, 'Zurück').click();
+  await expect(page.locator('.admin__overview')).toBeVisible();
+  await btn(page, 'Zurück').click();
+  await expect(view(page, 'admin')).toBeHidden();
+}
 
 test.describe('B-90 Mehrere Kinder', () => {
   test('AT-90.1: ein Stand von 0.9.x bleibt unverändert erhalten', async ({ page }) => {
@@ -107,6 +129,7 @@ test.describe('B-90 Mehrere Kinder', () => {
     await expect(view(page, 'garden').locator('.garden__plant')).toHaveCount(1);
     await btn(page, 'Zurück').click();
     await admin(page);
+    await openSection(page, 'Wörter');
     await expect(page.locator('.admin__level[data-level="2"] .admin__word')).toHaveCount(1);
     await expect(page.locator('.admin__level[data-level="0"] .admin__word')).toHaveCount(1);
     await expect(childTab(page)).toContainText('Lina');
@@ -214,7 +237,7 @@ test.describe('B-90 Mehrere Kinder', () => {
     await btn(page, 'Speichern').click();
     await expect(childRow(page, 'Moritz')).toHaveCount(1);
     await expect(childRow(page, 'Max')).toHaveCount(0);
-    // Name des gewählten Kinds im Reiter
+    // Name des gewählten Kinds rechts oben
     await childRow(page, 'Lina').getByRole('button', { name: 'Umbenennen' }).click();
     await page.getByRole('textbox', { name: 'Neuer Name für Lina' }).fill('Lena');
     await btn(page, 'Speichern').click();
@@ -291,7 +314,7 @@ test.describe('B-90 Mehrere Kinder', () => {
   );
 
   test(
-    'AT-90.7: Reiter „Kinder“ mit 4 Kindern und Löschabfrage passt',
+    'AT-90.7: Seite „Kinder“ mit 4 Kindern und Löschabfrage passt',
     { tag: '@layout' },
     async ({ page }) => {
       await open(page, four());
@@ -318,11 +341,12 @@ test.describe('B-90 Mehrere Kinder', () => {
     );
     await childRow(page, 'Max').locator('.choice-tile').click();
     await expect(childTab(page)).toContainText('Max');
-    await page.getByRole('tab', { name: 'Sonstiges' }).click();
+    await openSection(page, 'Runde');
     await btn(page, 'Bremsen').click(); // Max: an → aus
+    await openSection(page, 'Begleiter');
     await btn(page, 'Mimi').click(); // Mimi schläft bei Max
     // Lernstand: Max hat 1 Wort auf Stufe 4 (Englisch)
-    await page.getByRole('tab', { name: 'Sprachen' }).click();
+    await openSection(page, 'Wörter');
     await btn(page, 'Englisch').click();
     await expect(page.locator('.admin__level[data-level="4"] .admin__word')).toHaveCount(1);
     const saved = await storedAll(page);
@@ -337,4 +361,136 @@ test.describe('B-90 Mehrere Kinder', () => {
     await leave(page);
     await expect(page.getByText('Wer bist du?')).toBeVisible();
   });
+  // B-90 (Entwurf B): Übersicht mit Karten
+  test('AT-90.9: Übersicht mit Kindern oben und sechs Karten mit dem Stand des Kinds', async ({
+    page,
+  }) => {
+    await open(page, family([lina, max]));
+    await tile(page, 'Lina').click();
+    await admin(page);
+    await expect(page.locator('.admin__overview')).toBeVisible();
+    await expect(page.locator('.admin__section-title')).toHaveText('Elternbereich');
+    await expect(page.locator('.admin__kid')).toHaveCount(2);
+    await expect(kidTile(page, 'Lina')).toHaveAttribute('aria-pressed', 'true');
+    await expect(kidTile(page, 'Max')).toHaveAttribute('aria-pressed', 'false');
+    await expect(btn(page, 'Neues Kind')).toBeEnabled();
+    await expect(page.locator('.admin__card-title')).toHaveText([
+      'Wörter',
+      'Garten',
+      'Runde',
+      'Begleiter',
+      'Gerät',
+      'Kinder',
+    ]);
+    await expect(card(page, 'woerter')).toContainText('Französisch');
+    await expect(card(page, 'woerter')).toContainText('Sprechen 2, Hören 0');
+    await expect(card(page, 'garten').locator('img')).toHaveAttribute('src', /peony_plant\.webp$/);
+    await expect(card(page, 'garten')).toContainText('Pfingstrose · Pflanze');
+    await expect(card(page, 'runde')).toContainText('7 Min.');
+    await expect(card(page, 'runde')).toContainText('Neue Wörter bremsen: aus');
+    await expect(card(page, 'begleiter')).toContainText('Mimi wach');
+    await expect(card(page, 'begleiter')).toContainText('Mots wach');
+    await expect(card(page, 'geraet')).toContainText(/Offline: \S+/);
+    await expect(card(page, 'kinder')).toContainText('Lina');
+    await expect(card(page, 'kinder')).toContainText('2 Kinder');
+    // keine Bewertung: keine Prozente, Sterne oder Punkte auf den Karten
+    const text = (await page.locator('.admin__cards').textContent())!;
+    expect(text).not.toMatch(/%|★|⭐|Punkte/);
+  });
+
+  test('AT-90.10: Karte öffnet die Seite, „Zurück“ zur Übersicht, dann hinaus', async ({
+    page,
+  }) => {
+    await open(page, family([lina, max]));
+    await tile(page, 'Lina').click();
+    await admin(page);
+    for (const [key, title] of [
+      ['woerter', 'Wörter'],
+      ['garten', 'Garten'],
+      ['runde', 'Runde'],
+      ['begleiter', 'Begleiter'],
+      ['geraet', 'Gerät'],
+      ['kinder', 'Kinder'],
+    ] as [string, AdminSection][]) {
+      await card(page, key).click();
+      await expect(section(page, title)).toBeVisible();
+      await expect(page.locator('.admin__overview')).toBeHidden();
+      await expect(page.locator('.admin__section-title')).toHaveText(title);
+      await expect(childTab(page)).toHaveText('Lina');
+      await btn(page, 'Zurück').click();
+      await expect(page.locator('.admin__overview')).toBeVisible();
+      await expect(childTab(page)).toBeHidden();
+    }
+    await btn(page, 'Zurück').click();
+    await expect(view(page, 'admin')).toBeHidden();
+  });
+
+  test('AT-90.11: Kind oben wechseln zeigt dessen Stand; „+“ öffnet „Kinder“', async ({ page }) => {
+    await open(page, family([lina, max]));
+    await tile(page, 'Lina').click();
+    await admin(page);
+    await kidTile(page, 'Max').click();
+    await expect(kidTile(page, 'Max')).toHaveAttribute('aria-pressed', 'true');
+    await expect(card(page, 'runde')).toContainText('5 Min.');
+    await expect(card(page, 'woerter')).toContainText('Englisch');
+    await expect(card(page, 'garten')).toContainText('Noch leer');
+    await expect(card(page, 'kinder')).toContainText('Max');
+    expect((await storedAll(page)).activeChildId).toBe(ID_B);
+    await btn(page, 'Neues Kind').click();
+    await expect(section(page, 'Kinder')).toBeVisible();
+    await expect(addInput(page)).toBeFocused();
+    await addChild(page, 'Ole');
+    await btn(page, 'Zurück').click();
+    await expect(page.locator('.admin__kid')).toHaveCount(3);
+  });
+
+  test('AT-90.12: Änderungen auf den Seiten stehen danach auf den Karten', async ({ page }) => {
+    await open(page, family([lina]));
+    await btn(page, 'Weiter').click();
+    await admin(page);
+    await openSection(page, 'Runde');
+    const slider = page.getByRole('slider', { name: 'Rundendauer' });
+    await slider.focus();
+    await page.keyboard.press('End');
+    await btn(page, 'Bremsen').click();
+    await openSection(page, 'Begleiter');
+    await btn(page, 'Mimi').click();
+    await openSection(page, 'Garten');
+    await btn(page, 'Pfingstrose').click(); // Samen nicht mehr zur Wahl
+    await btn(page, 'Zurück').click();
+    await expect(card(page, 'runde')).toContainText('10 Min.');
+    await expect(card(page, 'runde')).toContainText('Neue Wörter bremsen: an');
+    await expect(card(page, 'begleiter')).toContainText('Mimi schläft');
+    await expect(card(page, 'garten')).toContainText('Pfingstrose · Pflanze'); // Pflanze bleibt
+  });
+
+  test(
+    'AT-90.13: Übersicht und alle Seiten passen, Karten groß genug, Kontrast ok',
+    { tag: '@layout' },
+    async ({ page }) => {
+      await open(page, four());
+      await tile(page, 'Emilia-Sophie').click();
+      await admin(page);
+      await settle(page);
+      expect(await overflow(page)).toEqual([]);
+      expect(await lowContrast(page)).toEqual([]);
+      const sizes = await page.locator('.admin__card').evaluateAll((els) =>
+        els.map((e) => {
+          const r = e.getBoundingClientRect();
+          return [Math.round(r.width), Math.round(r.height)];
+        }),
+      );
+      expect(new Set(sizes.map(String)).size).toBe(1);
+      expect(Math.min(...sizes[0])).toBeGreaterThanOrEqual(minSize(88));
+      for (const kid of await page.locator('.admin__kid, .admin__add-kid').all()) {
+        expect((await kid.boundingBox())!.height).toBeGreaterThanOrEqual(minSize(88));
+      }
+      for (const title of ['Wörter', 'Garten', 'Runde', 'Begleiter', 'Gerät', 'Kinder'] as const) {
+        await openSection(page, title);
+        await settle(page);
+        expect(await overflow(page), title).toEqual([]);
+        expect(await lowContrast(page), title).toEqual([]);
+      }
+    },
+  );
 });

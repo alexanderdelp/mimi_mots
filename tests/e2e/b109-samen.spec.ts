@@ -2,14 +2,14 @@
 import { readdirSync } from 'node:fs';
 import sharp from 'sharp';
 import { expect, test, type Page } from './fixtures';
-import { btn, hold, prepare, settle, stored } from './views';
+import { btn, hold, openSection, prepare, settle, stored } from './views';
 
 const NAMES = ['Sonnenblume', 'Pfingstrose', 'Stern-Clematis'];
 
 async function openOther(page: Page) {
   await page.goto('./');
   await hold(page, '.app-header__icon');
-  await page.getByRole('tab', { name: 'Samen' }).click(); // B-114
+  await openSection(page, 'Garten'); // B-114, seit B-90 Seite
   await settle(page);
 }
 
@@ -51,7 +51,7 @@ test.describe('B-109 Samen', () => {
 
     await page.reload();
     await hold(page, '.app-header__icon');
-    await page.getByRole('tab', { name: 'Samen' }).click();
+    await openSection(page, 'Garten');
     for (const name of NAMES)
       await expect(btn(page, name)).toHaveAttribute('aria-pressed', 'false');
     await btn(page, 'Pfingstrose').click();

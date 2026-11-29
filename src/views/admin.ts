@@ -1,16 +1,18 @@
 // Elternbereich (B-69): erreichbar nur über verstecktes Halten des App-Icons auf Start- und
-// Schlafseite. Reiter (B-83, seit B-114 drei): „Sprachen“ – Lernstand je Modus (B-89) und Sprache nach Stufe ansehen,
+// Schlafseite. B-90 (Entwurf B): Er öffnet mit einer Übersicht – oben die Kinder, darunter je
+// Bereich eine Karte mit dem Stand des gewählten Kinds; ein Tipp öffnet die Einzelheiten, „Zurück“
+// führt zur Übersicht. Bereiche (früher Reiter, B-83/B-114):
+// „Wörter“ (früher „Sprachen“) – Lernstand je Modus (B-89) und Sprache nach Stufe ansehen,
 // zurücksetzen, Sprache ein-/ausschalten, Wörter per Tipp auf ihr Emoji ein-/ausschalten (B-88)
-// und per Ziehen in eine andere Stufe legen (B-106); „Sonstiges“ – Tiere einzeln wecken/hinlegen (B-94), Tutorials an/aus (B-108),
-// Bremse für neue Wörter (B-82), Rundendauer (B-93, seit B-100 als Schieberegler), Version (B-98);
-// „Samen“ (B-114) – freigegebene Samen (B-109), aktueller Samen, Stufe und Fortschritt.
-// B-90: Reiter „Kinder“ links neben dem Zurück-Button, beschriftet mit dem Namen des gewählten
-// Kinds – so steht immer da, für wen die anderen Reiter gelten. Dort Kind wählen, anlegen,
-// umbenennen und löschen (mit Sicherheitsabfrage).
-// Keine Avatare; sonst dieselben Bausteine wie überall. B-100: alle Bedienelemente von
-// „Sonstiges“ stehen rechts in einer festen Spalte (Flucht).
+// und per Ziehen in eine andere Stufe legen (B-106); „Garten“ (früher „Samen“, B-114) –
+// freigegebene Samen (B-109), aktueller Samen, Stufe und Fortschritt; „Runde“ – Rundendauer
+// (B-93/B-100) und Bremse für neue Wörter (B-82); „Begleiter“ – Tiere einzeln wecken/hinlegen
+// (B-94), Tutorials an/aus (B-108); „Gerät“ – Version (B-98) und Offline (B-120); „Kinder“ (B-90) –
+// Kind wählen, anlegen, umbenennen und löschen (mit Sicherheitsabfrage). Auf jeder Einzelseite
+// steht rechts oben, für welches Kind sie gilt. Avatare nur klein auf den Kinderkacheln
+// (Begleiter des Kinds). B-100: Bedienelemente der Einstellungen rechts in einer festen Spalte.
 import { createAppHeader } from '../components/app-header';
-import { COMPANIONS, COMPANION_NAMES } from '../components/avatar';
+import { COMPANIONS, COMPANION_NAMES, avatarUrl } from '../components/avatar';
 import { createChoiceGroup, createChoiceTile, type ChoiceTile } from '../components/choice-tile';
 import { icon, roundButton } from '../components/icons';
 import { FLOWERS, FLOWER_NAMES, FLOWER_STAGES, flowerUrl, type Flower } from '../data/flowers';
@@ -87,14 +89,22 @@ export function wordsByLevel(progress: Progress, language: Language) {
   );
 }
 
-type Tab = 'kinder' | 'sprachen' | 'sonstiges' | 'samen';
-const TABS: readonly [Tab, string][] = [
-  ['sprachen', 'Sprachen'],
-  ['samen', 'Samen'], // B-114
-  ['sonstiges', 'Sonstiges'], // B-120: ans Ende
+/** B-90: Bereiche des Elternbereichs – je eine Karte in der Übersicht (Reihenfolge = Karten). */
+type Section = 'woerter' | 'garten' | 'runde' | 'begleiter' | 'geraet' | 'kinder';
+const SECTIONS: readonly [Section, string, string][] = [
+  ['woerter', 'Wörter', '💬'],
+  ['garten', 'Garten', '🌻'],
+  ['runde', 'Runde', '⏱️'],
+  ['begleiter', 'Begleiter', '🐱'],
+  ['geraet', 'Gerät', '📲'],
+  ['kinder', 'Kinder', '👧'],
 ];
+const SECTION_TITLE = Object.fromEntries(SECTIONS.map(([s, t]) => [s, t])) as Record<
+  Section,
+  string
+>;
 
-/** B-90: Hinweise im Reiter „Kinder“. */
+/** B-90: Hinweise auf der Seite „Kinder“. */
 export const CHILD_HINTS = {
   taken: 'Den Namen gibt es schon.',
   full: `Höchstens ${MAX_CHILDREN} Kinder.`,
@@ -187,7 +197,7 @@ function picture(src: string): HTMLImageElement {
   return image;
 }
 
-/** Zeile im Reiter „Sonstiges“: Titel und kurze Erklärung links, Bedienelement rechts in der
+/** Zeile einer Einstellungsseite (Runde, Begleiter, Gerät, Garten): Titel und kurze Erklärung links, Bedienelement rechts in der
  *  festen Spalte (B-100). */
 function settingRow(title: string, hint: string, button: HTMLElement): HTMLElement {
   const row = el('section', 'admin__setting');
@@ -197,7 +207,7 @@ function settingRow(title: string, hint: string, button: HTMLElement): HTMLEleme
   return row;
 }
 
-/** Zeile „Version“ (B-98): einzeilig ohne Erklärung, damit der Reiter auch auf kleinen Bildschirmen passt.
+/** Zeile „Version“ (B-98): einzeilig ohne Erklärung, damit die Seite auch auf kleinen Bildschirmen passt.
  *  B-99: daneben ein schlichter Kopier-Button (zwei Rechtecke, kein lila Rundbutton) für
  *  Supportfragen; nach dem Kopieren zeigt er kurz einen Haken. Der Text ist zusätzlich markierbar. */
 function versionRow(): HTMLElement {
@@ -231,7 +241,7 @@ function versionRow(): HTMLElement {
 
 /** Zeile „Offline“ (B-120): ob die App ohne Internet startet, z. B. „Bereit · 236 Dateien“. Wird
  *  jede Sekunde neu gelesen, damit man auf dem iPad sieht, wie das Laden vorankommt. */
-function offlineRow(): { el: HTMLElement; stop(): void } {
+function offlineRow(onLabel?: (label: string) => void): { el: HTMLElement; stop(): void } {
   const row = el('section', 'admin__setting admin__setting--offline');
   const value = el('span', 'admin__offline');
   const text = el('span', 'admin__offline-text', '…');
@@ -240,7 +250,9 @@ function offlineRow(): { el: HTMLElement; stop(): void } {
   let stopped = false;
   const update = async () => {
     const label = offlineLabel(await readOfflineInfo());
-    if (!stopped && text.textContent !== label) text.textContent = label;
+    if (stopped || text.textContent === label) return;
+    text.textContent = label;
+    onLabel?.(label); // B-90: auch die Karte „Gerät“
   };
   void update();
   const timer = setInterval(() => void update(), 1000);
@@ -257,14 +269,25 @@ export function renderAdmin(store: Store): ViewHandle {
   let language: Language = store.getState().data.settings.language ?? 'en';
   let mode: Mode = store.getState().data.settings.mode ?? 'speak';
   let confirming = false;
-  let tab: Tab = 'sprachen';
+  /** B-90: offene Einzelseite; null = Übersicht mit den Karten. */
+  let section: Section | null = null;
+  const open = (next: Section | null) => {
+    section = next;
+    confirming = false;
+    childAction = null;
+    render();
+  };
 
   const view = el('main', 'view view--admin');
   view.dataset.view = 'admin';
 
-  // B-86: Zurück-Pfeil statt Haus – zurück zur Start- bzw. Schlafseite
+  // B-86: Zurück-Button – auf einer Einzelseite zur Übersicht (B-90), sonst zur Start- bzw.
+  // Schlafseite
   const home = roundButton('Zurück', 'home', 'home-button admin__home');
-  home.addEventListener('click', () => store.dispatch({ type: 'leave' }));
+  home.addEventListener('click', () => {
+    if (section) open(null);
+    else store.dispatch({ type: 'leave' });
+  });
 
   // B-89: Lernstand je Modus – gleiche Symbole wie auf der Startseite
   const modes = createChoiceGroup<Mode>(
@@ -304,41 +327,13 @@ export function renderAdmin(store: Store): ViewHandle {
   const actions = el('div', 'admin__actions');
   const levels = el('div', 'admin__levels');
 
-  // Reiter (B-83) rechts in der Kopfleiste
-  const tabList = el('div', 'admin__tabs');
-  tabList.setAttribute('role', 'tablist');
-  const tabButton = (value: Tab, label: string) => {
-    const button = el('button', 'admin__tab', label);
-    button.type = 'button';
-    button.setAttribute('role', 'tab');
-    button.id = `admin-tab-${value}`;
-    button.addEventListener('click', () => {
-      tab = value;
-      confirming = false;
-      childAction = null;
-      render();
-    });
-    return button;
-  };
-  const tabButtons = new Map<Tab, HTMLButtonElement>(
-    TABS.map(([value, label]) => {
-      const button = tabButton(value, label);
-      tabList.append(button);
-      return [value, button] as const;
-    }),
-  );
-  // B-90: Reiter „Kinder“ mit dem Namen des gewählten Kinds, links neben dem Zurück-Button
-  const childTab = tabButton('kinder', '');
-  childTab.classList.add('admin__tab--child');
-  childTab.setAttribute('aria-label', 'Kinder');
-  const childTabName = el('span', 'admin__child-name');
-  childTab.append(childTabName);
-  tabButtons.set('kinder', childTab);
+  // B-90: Kopfleiste – links Zurück und der Name der Seite, rechts das Kind, für das sie gilt
+  const sectionTitle = el('h2', 'admin__section-title');
   const headerStart = el('div', 'admin__header-start');
-  headerStart.setAttribute('role', 'tablist');
-  headerStart.append(home, childTab);
+  headerStart.append(home, sectionTitle);
+  const forChild = el('span', 'app-header__name admin__for');
 
-  // Reiter „Kinder“ (B-90)
+  // Seite „Kinder“ (B-90)
   let childAction: { kind: 'rename' | 'delete'; id: string; problem?: string } | null = null;
   const childList = el('div', 'admin__children');
   const addInput = nameInput('Name des neuen Kinds');
@@ -462,7 +457,7 @@ export function renderAdmin(store: Store): ViewHandle {
     updateAdd();
   };
 
-  // Reiter „Sonstiges“
+  // Seiten „Begleiter“ und „Runde“ (früher „Sonstiges“)
   // B-94: jedes Tier einzeln – Auswahlkachel wie „Bremsen“, gewählt = schläft (ohne Avatare)
   const sleepers = new Map(
     COMPANIONS.map((c) => {
@@ -493,7 +488,7 @@ export function renderAdmin(store: Store): ViewHandle {
   const tutorialPair = el('div', 'admin__sleep');
   tutorialPair.append(tutorials.speak.el, tutorials.listen.el);
   // B-109: Samen, die zur Verfügung stehen – Kacheln mit dem Samenbild, markiert = freigegeben;
-  // seit B-114 im eigenen Reiter, alle aus = Garten aus. Den Namen hört nur der Screenreader.
+  // seit B-114 auf eigener Seite („Garten“), alle aus = Garten aus. Den Namen hört nur der Screenreader.
   const flowerTiles = new Map(
     FLOWERS.map((f) => {
       const seed = Object.assign(el('img', 'admin__seed'), {
@@ -526,7 +521,7 @@ export function renderAdmin(store: Store): ViewHandle {
     (minutes) => store.dispatch({ type: 'roundMin', minutes }),
   );
 
-  // Reiter „Samen“ (B-114): aktuelle (zuletzt gepflanzte) Blume (0 = keine, dann FLOWERS), ihre
+  // Seite „Garten“ (B-114): aktuelle (zuletzt gepflanzte) Blume (0 = keine, dann FLOWERS), ihre
   // Stufe und der Fortschritt bis zur nächsten Stufe
   const currentFlower = createSlider(
     'Aktueller Samen',
@@ -579,56 +574,208 @@ export function renderAdmin(store: Store): ViewHandle {
     settingRow('Fortschritt', 'Abgeschlossene Runden bis zur nächsten Stufe.', currentRounds.el),
   );
 
-  const offline = offlineRow();
-  const other = el('div', 'admin__other');
-  other.append(
+  // B-90: „Sonstiges“ aufgeteilt in Runde, Begleiter und Gerät
+  let offlineText = '…';
+  const offline = offlineRow((label) => {
+    offlineText = label;
+    if (section === null) renderCards();
+  });
+  const roundSettings = el('div', 'admin__other');
+  roundSettings.append(
     settingRow('Rundendauer', 'Gilt fürs Sprechen und fürs Hören.', duration.el),
-    settingRow('Schlafen', 'Markiert = schläft bis morgen. Tippen schaltet um.', sleep),
-    settingRow('Tutorial', 'Markiert = kommt beim nächsten Mal. Tippen schaltet um.', tutorialPair),
     settingRow(
       'Neue Wörter bremsen',
       'Stehen 6 oder mehr Wörter auf „noch üben“, kommen keine neuen dazu.',
       brake.el,
     ),
-    // B-98: Stand der installierten App (Version · Commit · Build-Datum)
-    versionRow(),
-    offline.el,
   );
+  const companionSettings = el('div', 'admin__other');
+  companionSettings.append(
+    settingRow('Schlafen', 'Markiert = schläft bis morgen. Tippen schaltet um.', sleep),
+    settingRow('Tutorial', 'Markiert = kommt beim nächsten Mal. Tippen schaltet um.', tutorialPair),
+  );
+  const deviceSettings = el('div', 'admin__other');
+  // B-98: Stand der installierten App (Version · Commit · Build-Datum)
+  deviceSettings.append(versionRow(), offline.el);
+
+  // B-90: Übersicht – oben die Kinder (gewähltes markiert, „+“ legt eins an), darunter die Karten
+  const kidBar = el('div', 'admin__kidbar');
+  const addKid = el('button', 'admin__add-kid', '+');
+  addKid.type = 'button';
+  addKid.setAttribute('aria-label', 'Neues Kind');
+  addKid.addEventListener('click', () => {
+    open('kinder');
+    addInput.focus();
+  });
+  const renderKidBar = () => {
+    const state = store.getState();
+    const children = childrenOf(state);
+    const tiles = children.map((child) => {
+      const name = child.name ?? 'Ohne Namen';
+      const face = Object.assign(el('img', 'admin__kid-face'), {
+        src: avatarUrl(child.settings.companion ?? 'mimi', 'ruhig'),
+        alt: '',
+        draggable: false,
+      });
+      const tile = createChoiceTile({
+        content: [face, el('span', 'admin__kid-name', name)],
+        label: name,
+        selected: child.id === state.childId,
+        onSelect: () => store.dispatch({ type: 'pickChild', id: child.id }),
+      });
+      tile.el.classList.add('admin__kid');
+      return tile.el;
+    });
+    addKid.disabled = !canAddChild(children);
+    kidBar.replaceChildren(...tiles, addKid);
+  };
+
+  const cardBodies = new Map<Section, HTMLElement>();
+  const cards = el('div', 'admin__cards');
+  for (const [value, title, emoji] of SECTIONS) {
+    const card = el('button', 'admin__card');
+    card.type = 'button';
+    card.dataset.section = value;
+    const head = el('span', 'admin__card-head');
+    const name = el('span', 'admin__card-title', title);
+    name.id = `admin-card-${value}`;
+    head.append(el('span', 'admin__card-icon', emoji), name);
+    const body = el('span', 'admin__card-body');
+    body.id = `admin-card-${value}-body`;
+    card.setAttribute('aria-labelledby', name.id);
+    card.setAttribute('aria-describedby', body.id);
+    card.append(head, body);
+    card.addEventListener('click', () => open(value));
+    cardBodies.set(value, body);
+    cards.append(card);
+  }
+  const big = (text: string) => el('span', 'admin__card-big', text);
+  const small = (text: string) => el('span', 'admin__card-hint', text);
+  const pill = (text: string) => el('span', 'admin__pill', text);
+  const pills = (...items: HTMLElement[]) => {
+    const row = el('span', 'admin__pills');
+    row.append(...items);
+    return row;
+  };
+
+  /** Inhalt der Karten: der Stand des gewählten Kinds, kurz (Zahlen nur für die Eltern). */
+  const renderCards = () => {
+    const state = store.getState();
+    const { data } = state;
+    const current = data.settings.language ?? data.enabledLanguages[0];
+    const flags = el('span', 'admin__card-flags');
+    for (const l of LANGUAGES) {
+      const flag = Object.assign(el('img', 'admin__card-flag'), {
+        src: flagUrl(l),
+        alt: '',
+        draggable: false,
+      });
+      flag.dataset.off = String(!data.enabledLanguages.includes(l));
+      flags.append(flag);
+    }
+    const total = vocabulary(current).length;
+    const started = (m: Mode) => Object.keys(data[progressKey(m)][current]).length;
+    cardBodies
+      .get('woerter')!
+      .replaceChildren(
+        flags,
+        big(LANGUAGE_INFO[current].name),
+        small(`Begonnen: Sprechen ${started('speak')}, Hören ${started('listen')} von ${total}`),
+      );
+
+    const plant = currentPlant(data.garden);
+    const garden = cardBodies.get('garten')!;
+    if (!gardenOn(data)) garden.replaceChildren(big('Aus'), small('Kein Samen freigegeben.'));
+    else if (!plant) garden.replaceChildren(big('Noch leer'), small('Nach der nächsten Runde.'));
+    else
+      garden.replaceChildren(
+        Object.assign(el('img', 'admin__card-plant'), {
+          src: flowerUrl(plant.flower, FLOWER_STAGES[plant.stage]),
+          alt: '',
+          draggable: false,
+        }),
+        small(`${FLOWER_NAMES[plant.flower]} · ${STAGE_NAMES[plant.stage]}`),
+      );
+
+    cardBodies
+      .get('runde')!
+      .replaceChildren(
+        big(`${data.roundMin} Min.`),
+        pills(pill(`Neue Wörter bremsen: ${data.brakeNew ? 'an' : 'aus'}`)),
+      );
+
+    const pending = MODES.filter((m) =>
+      m === 'speak' ? !data.tutorialDone : !data.listenTutorialDone,
+    ).map((m) => MODE_INFO[m].name);
+    cardBodies
+      .get('begleiter')!
+      .replaceChildren(
+        pills(
+          ...COMPANIONS.map((c) =>
+            pill(`${COMPANION_NAMES[c]} ${data.rest.sleeping.includes(c) ? 'schläft' : 'wach'}`),
+          ),
+        ),
+        small(pending.length ? `Tutorial kommt: ${pending.join(', ')}` : 'Tutorials gesehen'),
+      );
+
+    const [status, ...rest] = offlineText.split(' · ');
+    cardBodies
+      .get('geraet')!
+      .replaceChildren(
+        big(`Offline: ${status}`),
+        small([...rest, `Version ${VERSION_LABEL.split(' · ')[0]}`].join(' · ')),
+      );
+
+    const children = childrenOf(state);
+    cardBodies
+      .get('kinder')!
+      .replaceChildren(
+        big(data.name ?? 'Ohne Namen'),
+        small(
+          `${children.length} ${children.length === 1 ? 'Kind' : 'Kinder'} · anlegen, umbenennen, löschen`,
+        ),
+      );
+  };
 
   childrenPanelBody.append(
     el(
       'p',
       'admin__hint admin__kids-hint',
-      'Markiert = gewählt. Sprachen, Sonstiges und Samen gelten für dieses Kind.',
+      'Markiert = gewählt. Alle Einstellungen im Elternbereich gelten für dieses Kind.',
     ),
     childList,
     addForm,
   );
-  const childrenPanel = el('div', 'admin__panel');
-  const languagesPanel = el('div', 'admin__panel');
-  const otherPanel = el('div', 'admin__panel');
-  const gardenPanel = el('div', 'admin__panel');
-  for (const [panel, value] of [
-    [childrenPanel, 'kinder'],
-    [languagesPanel, 'sprachen'],
-    [otherPanel, 'sonstiges'],
-    [gardenPanel, 'samen'],
-  ] as const) {
-    panel.setAttribute('role', 'tabpanel');
-    panel.setAttribute('aria-labelledby', `admin-tab-${value}`);
+  const overviewPanel = el('div', 'admin__panel admin__overview');
+  overviewPanel.append(kidBar, cards);
+  const panels: Record<Section, HTMLElement> = {
+    woerter: el('div', 'admin__panel'),
+    garten: el('div', 'admin__panel'),
+    runde: el('div', 'admin__panel'),
+    begleiter: el('div', 'admin__panel'),
+    geraet: el('div', 'admin__panel'),
+    kinder: el('div', 'admin__panel'),
+  };
+  for (const [value, title] of SECTIONS) {
+    panels[value].setAttribute('role', 'region');
+    panels[value].setAttribute('aria-label', title);
+    panels[value].dataset.section = value;
   }
+  const languagesPanel = panels.woerter;
 
   const render = () => {
     const { data } = store.getState();
-    tabButtons.forEach((button, value) => {
-      button.setAttribute('aria-selected', String(value === tab));
-    });
-    childrenPanel.hidden = tab !== 'kinder';
-    languagesPanel.hidden = tab !== 'sprachen';
-    childTabName.textContent = data.name ?? 'Kinder';
-    if (tab === 'kinder') renderChildren();
-    otherPanel.hidden = tab !== 'sonstiges';
-    gardenPanel.hidden = tab !== 'samen';
+    view.dataset.section = section ?? 'uebersicht';
+    overviewPanel.hidden = section !== null;
+    for (const [value] of SECTIONS) panels[value].hidden = section !== value;
+    sectionTitle.textContent = section ? SECTION_TITLE[section] : 'Elternbereich';
+    forChild.textContent = section ? (data.name ?? '') : '';
+    forChild.hidden = section === null;
+    if (section === null) {
+      renderKidBar();
+      renderCards();
+    }
+    if (section === 'kinder') renderChildren();
 
     sleepers.forEach((tile, c) => tile.setSelected(data.rest.sleeping.includes(c)));
     tutorials.speak.setSelected(!data.tutorialDone);
@@ -774,12 +921,14 @@ export function renderAdmin(store: Store): ViewHandle {
   });
 
   languagesPanel.append(toolbar, levels);
-  otherPanel.append(other);
-  gardenPanel.append(seedsPanel);
-  childrenPanel.append(childrenPanelBody);
+  panels.runde.append(roundSettings);
+  panels.begleiter.append(companionSettings);
+  panels.geraet.append(deviceSettings);
+  panels.garten.append(seedsPanel);
+  panels.kinder.append(childrenPanelBody);
   const body = el('div', 'admin__body');
-  body.append(childrenPanel, languagesPanel, otherPanel, gardenPanel);
-  view.append(createAppHeader({ start: headerStart, end: tabList }), body);
+  body.append(overviewPanel, ...SECTIONS.map(([value]) => panels[value]));
+  view.append(createAppHeader({ start: headerStart, end: forChild }), body);
   render();
 
   const unsubscribe = store.subscribe((state, previous) => {
