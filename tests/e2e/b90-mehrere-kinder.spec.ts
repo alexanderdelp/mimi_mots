@@ -398,7 +398,7 @@ test.describe('B-90 Mehrere Kinder', () => {
     expect(text).not.toMatch(/%|★|⭐|Punkte/);
   });
 
-  test('AT-90.10: Karte öffnet die Seite, „Zurück“ zur Übersicht, dann hinaus', async ({
+  test('AT-90.10: Karte öffnet die Seite, Pfeil zurück zur Übersicht, Haus hinaus', async ({
     page,
   }) => {
     await open(page, family([lina, max]));
@@ -417,7 +417,10 @@ test.describe('B-90 Mehrere Kinder', () => {
       await expect(page.locator('.admin__overview')).toBeHidden();
       await expect(page.locator('.admin__section-title')).toHaveText(title);
       await expect(childTab(page)).toHaveText('Lina');
+      // Unterseite: Pfeil zurück statt Haus
+      await expect(btn(page, 'Zurück').locator('svg')).toHaveAttribute('data-icon', 'back');
       await btn(page, 'Zurück').click();
+      await expect(btn(page, 'Zurück').locator('svg')).toHaveAttribute('data-icon', 'home');
       await expect(page.locator('.admin__overview')).toBeVisible();
       await expect(childTab(page)).toBeHidden();
     }

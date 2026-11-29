@@ -88,7 +88,7 @@ src/
   views/words.ts     „Meine Wörter“: Lernstand fürs Kind, nur ansehen (B-107)
   views/seed.ts      Samen wählen nach einer abgeschlossenen Lernreise (B-112)
   views/garden.ts    Garten des Kinds (B-112); Logik in garden.ts (Wachstum, Samenwahl)
-  views/admin.ts     Elternbereich (verstecktes Halten des Icons, B-69; Reiter Sprachen/Sonstiges, B-83)
+  views/admin.ts     Elternbereich (verstecktes Halten des Icons, B-69; Übersicht mit Karten und Seiten, B-90)
   views/view.ts      Typ ViewHandle
   version.ts         Versionszeile für den Elternbereich (B-98)
   components/        app-header.ts, avatar.ts, choice-tile.ts, copy-text.ts, fit-text.ts,

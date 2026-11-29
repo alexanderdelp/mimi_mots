@@ -766,6 +766,9 @@ export function renderAdmin(store: Store): ViewHandle {
   const render = () => {
     const { data } = store.getState();
     view.dataset.section = section ?? 'uebersicht';
+    // B-90: auf einer Unterseite Pfeil zurück zur Übersicht, in der Übersicht das Haus (hinaus)
+    const symbol = section ? 'back' : 'home';
+    if (home.querySelector('svg')?.dataset.icon !== symbol) home.replaceChildren(icon(symbol));
     overviewPanel.hidden = section !== null;
     for (const [value] of SECTIONS) panels[value].hidden = section !== value;
     sectionTitle.textContent = section ? SECTION_TITLE[section] : 'Elternbereich';
