@@ -378,6 +378,7 @@ Nur gültige Entscheidungen, nach Thema; Begründungen nur, wo sie für die heut
 - Das Leitprinzipien-Review (B-61, 2026-10-30) ergab keine Abweichung; die Prüfungen laufen automatisch in `b60-layout.spec.ts` und `b61-leitprinzipien.spec.ts` (Momentaufnahme mit Textliste im Archiv).
 - Leitprinzip 6 bleibt unberührt vom Telegram-Bot (nur Entwicklung) und gilt bis zur Datenbank (siehe `backlog.md` → „Später“).
 - Datenbank-Zugang: Neon Auth mit Mail und Data API mit RLS je Zeile statt eines eigenen Workers mit Gruppen-Code wie in canasta_desaster (Nutzerentscheidung 2026-11-28): Wiederherstellung per Mail, Trennung der Konten in der Datenbank, offen für mehrere Familien.
+- Anmeldung am Elternkonto nur mit Code per Mail, ohne Passwort (Nutzerentscheidung 2026-11-29): nichts zu merken, dafür eine Mail auf jedem neuen Gerät; voraussichtlich mit eigenem SMTP-Anbieter.
 - Datenbank: Neon statt Supabase (Nutzerentscheidung): ein Neon-Projekt je App im Free Plan, Migrationen bleiben in diesem Repo; das Supabase-Free-Tier (zwei Projekte) ist von anderen PWAs belegt (2026-11-09).
 
 ### Entwicklung und Werkzeuge
