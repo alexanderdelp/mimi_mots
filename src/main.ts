@@ -18,6 +18,9 @@ import { BUILD, stageBadge } from './env';
 import { registerServiceWorker } from './offline';
 import { load, persistOnChange } from './storage';
 import { createStore, type Store, type ViewName } from './state';
+import { createApi } from './sync/api';
+import { setSync } from './sync';
+import { startSync } from './sync/sync';
 import type { ViewHandle } from './views/view';
 import { renderWelcome } from './views/welcome';
 import { renderStart } from './views/start';
@@ -107,6 +110,8 @@ function start(app: HTMLElement) {
   };
 
   persistOnChange(store, stored);
+  // B-122: Abgleich mit der Datenbank – ohne Anmeldung geht kein Request nach außen
+  setSync(startSync(store, createApi()));
   store.subscribe((state, previous) => {
     if (state.view !== previous.view) showView(state.view);
     if (state.portrait !== previous.portrait) showOverlay(state.portrait);
