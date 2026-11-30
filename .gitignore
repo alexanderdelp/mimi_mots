@@ -10,3 +10,4 @@ tools/vergleich/
 tools/stimmwahl/
 .env
 .env.*
+.wrangler/

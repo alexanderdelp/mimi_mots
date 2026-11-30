@@ -18,10 +18,27 @@
   "build": {
     "command": "npm run build",
   },
-  // Pflicht für `npx wrangler preview` (Vorschau-Deployments je Branch); darf leer sein
-  "previews": {},
+  // Pflicht für `npx wrangler preview` (Vorschau-Deployments je Branch). B-122: `vars` werden für
+  // Vorschauen nicht vom obersten Block übernommen – hier dieselben Werte wie unten.
+  "previews": {
+    "vars": {
+      "NEON_AUTH_URL": "https://ep-plain-hat-b9e17b34.neonauth.c-7.eu-central-1.aws.neon.tech/neondb/auth",
+      "NEON_DATA_URL": "https://ep-plain-hat-b9e17b34.apirest.c-7.eu-central-1.aws.neon.tech/neondb/rest/v1",
+      "NEON_AUTH_ORIGIN": "https://mimimots.bytekaska.de",
+    },
+  },
+  // B-122: Worker vor den Assets, nur für /api/* (Anmeldung und Datenbank, siehe worker/index.ts)
+  "main": "./worker/index.ts",
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"],
+  },
+  // Öffentliche Adressen von Neon (stehen ohnehin im ausgelieferten Verkehr); keine Geheimnisse
+  "vars": {
+    "NEON_AUTH_URL": "https://ep-plain-hat-b9e17b34.neonauth.c-7.eu-central-1.aws.neon.tech/neondb/auth",
+    "NEON_DATA_URL": "https://ep-plain-hat-b9e17b34.apirest.c-7.eu-central-1.aws.neon.tech/neondb/rest/v1",
+    "NEON_AUTH_ORIGIN": "https://mimimots.bytekaska.de",
   },
   // Eigene Domain; previews_enabled liefert jede Vorschau unter <branch>.mimimots.bytekaska.de aus.
   "routes": [

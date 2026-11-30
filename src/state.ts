@@ -55,6 +55,7 @@ export type AppEvent =
   | { type: 'addChild'; id: string; name: string; at: string }
   | { type: 'renameChild'; id: string; name: string }
   | { type: 'deleteChild'; id: string }
+  | { type: 'syncChildren'; children: Child[] } // B-122: Stand aus der Datenbank übernehmen
   | { type: 'play' } // Start → Lernrunde (nur mit vollständiger Auswahl)
   | { type: 'finish' } // Lernrunde → Abschluss (Timer-Ende oder [×])
   | { type: 'home' } // Abschluss bzw. „Meine Wörter“ → Start (bzw. Schlafseite, wenn beide schlafen)
@@ -416,6 +417,18 @@ function step(state: AppState, event: AppEvent, today: string): AppState {
     return {
       ...state,
       children: state.children.map((c) => (c.id === event.id ? { ...c, name } : c)),
+    };
+  }
+  if (event.type === 'syncChildren') {
+    // B-122: nicht mitten in einer Lernrunde (der Abgleich holt es danach nach); das aktive Kind
+    // bleibt, sofern es noch da ist
+    if (state.view === 'round' || event.children.length === 0) return state;
+    const active = event.children.find((c) => c.id === state.childId) ?? event.children[0];
+    return {
+      ...state,
+      children: event.children,
+      childId: active.id,
+      data: prepare(childData(active), today),
     };
   }
   if (state.view === 'admin' && event.type === 'deleteChild') {

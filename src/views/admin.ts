@@ -15,6 +15,8 @@ import { createAppHeader } from '../components/app-header';
 import { COMPANIONS, COMPANION_NAMES, avatarUrl } from '../components/avatar';
 import { createChoiceGroup, createChoiceTile, type ChoiceTile } from '../components/choice-tile';
 import { icon, roundButton } from '../components/icons';
+import { getSync } from '../sync';
+import { syncRow, syncSummary } from './admin-sync';
 import { FLOWERS, FLOWER_NAMES, FLOWER_STAGES, flowerUrl, type Flower } from '../data/flowers';
 import { BLOOM, PLANTED, canPlant, currentPlant } from '../garden';
 import { LANGUAGE_INFO, flagUrl } from '../data/languages';
@@ -597,6 +599,13 @@ export function renderAdmin(store: Store): ViewHandle {
   const deviceSettings = el('div', 'admin__other');
   // B-98: Stand der installierten App (Version · Commit · Build-Datum)
   deviceSettings.append(versionRow(), offline.el);
+  // B-122: Anmelden und Abgleich mit der Datenbank
+  const sync = getSync();
+  const backup = sync ? syncRow(sync) : null;
+  if (backup) deviceSettings.append(backup.el);
+  const unsubscribeSync = sync?.subscribe(() => {
+    if (section === null) renderCards();
+  });
 
   // B-90: Übersicht – oben die Kinder (gewähltes markiert, „+“ legt eins an), darunter die Karten
   const kidBar = el('div', 'admin__kidbar');
@@ -724,6 +733,7 @@ export function renderAdmin(store: Store): ViewHandle {
       .replaceChildren(
         big(`Offline: ${status}`),
         small([...rest, `Version ${VERSION_LABEL.split(' · ')[0]}`].join(' · ')),
+        ...(sync ? [small(syncSummary(sync.status()))] : []),
       );
 
     const children = childrenOf(state);
@@ -945,6 +955,8 @@ export function renderAdmin(store: Store): ViewHandle {
       stopDrag();
       observer?.disconnect();
       offline.stop();
+      backup?.stop();
+      unsubscribeSync?.();
     },
   };
 }

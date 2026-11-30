@@ -1,0 +1,70 @@
+# B-122: Migrationen der Datenbank (Neon, db/migrations/*.sql, Werkzeug dbmate).
+# - PR mit Änderungen unter db/: eigener Neon-Branch `pr-<Nummer>` (Kopie der echten Datenbank),
+#   Migrationen dort einspielen – so fällt ein Fehler vor dem Merge auf. Nach dem Schließen weg.
+# - Push auf main: Migrationen in die echte Datenbank (Branch `production`).
+# Migrationen nur ergänzen, nie bestehende ändern. Zugang: Secret NEON_DATABASE_URL (Produktion),
+# Secret NEON_API_KEY und Variable NEON_PROJECT_ID (GitHub-Integration von Neon).
+name: DB
+
+on:
+  push:
+    branches: [main]
+    paths: ['db/**', '.github/workflows/db.yml']
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+    paths: ['db/**', '.github/workflows/db.yml']
+
+concurrency: db-${{ github.event.pull_request.number || 'main' }}
+
+jobs:
+  pr-branch:
+    if: github.event_name == 'pull_request' && github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - id: branch
+        uses: neondatabase/create-branch-action@v6
+        with:
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+          branch_name: pr-${{ github.event.pull_request.number }}
+          parent_branch: production
+      - name: Migrationen auf dem PR-Branch
+        env:
+          DATABASE_URL: ${{ steps.branch.outputs.db_url }}
+        run: npm run db:migrate
+
+  pr-cleanup:
+    if: github.event_name == 'pull_request' && github.event.action == 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: neondatabase/delete-branch-action@v3
+        with:
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+          branch: pr-${{ github.event.pull_request.number }}
+
+  production:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Migrationen in die echte Datenbank
+        env:
+          DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::Secret NEON_DATABASE_URL fehlt – Migrationen nicht eingespielt."
+            exit 1
+          fi
+          npm run db:migrate
