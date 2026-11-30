@@ -64,7 +64,7 @@ public/
              (Originaldateien, transparente PNGs; Posen 384 × 440 unverändert übernehmen,
              Schlaf- und Radschlagbilder verkleinert, B-77)
              xmas/<name>.webp: dieselben Bilder mit Weihnachtsmütze, im Dezember (B-121)
-  flowers/   <sunflower|peony|clematis>_<seed|planted|sprout|plant|bud|bloom>.webp (B-109,
+  flowers/   <sunflower|peony|clematis|poinsettia|snowstar>_<seed|planted|sprout|plant|bud|bloom>.webp (B-109/B-126,
              aus assets/blumen.png per npm run flowers)
   flags/     flag_gb.svg, flag_fr.svg, flag_jp.svg (scharfe Vektorflaggen)
   audio/     en/<wortId>.mp3, fr/<wortId>.mp3, ja/<wortId>.mp3
