@@ -621,6 +621,6 @@ Erledigte Aufgaben aus `backlog.md` samt Akzeptanztests und Notizen, wörtlich w
   - AT-123.6 Tastatur: Enter bestätigt (Formulare, Abfragen), Esc schließt Abfragen, Tab führt in sinnvoller Reihenfolge durch Seitenleiste und Inhalt, der Fokus ist sichtbar.
   - AT-123.7 iPad unverändert: Auf den iPad-Viewports und dem iPhone (Touch) zeigt der Elternbereich die Übersicht mit Karten wie bisher; die Layout-Bilder bleiben gleich. Kein Hochformat-Hinweis im Elternbereich am PC.
   - AT-123.8 PC-Layout: Bei 1280 × 800, 1440 × 900 und 1920 × 1080 kein waagrechtes Scrollen, Seitenleiste immer sichtbar; Kontrast ok; keine bewertenden Elemente (Leitprinzip 1).
-  - AT-123.9 Verschieben (Wunsch 2026-11-30): Am PC lässt sich zwischen „Tabelle“ und „Verschieben“ umschalten; „Verschieben“ zeigt wie am iPad alle Wörter als Bild in den Stufen, mit der Maus in eine andere Stufe ziehen ändert den Lernstand.
+  - AT-123.9 Verschieben (Wunsch 2026-11-30): Am PC lässt sich zwischen „Verschieben“ (vorn, Standard; Änderung 2026-11-30 mit B-124) und „Tabelle“ umschalten; „Verschieben“ zeigt wie am iPad alle Wörter als Bild in den Stufen, mit der Maus in eine andere Stufe ziehen ändert den Lernstand.
   - AT-123.10 Flaggen: Die Flaggen am PC bleiben innerhalb ihres Kachelrahmens.
   - Abgenommen 2026-11-30 mit Nachbesserungen (Ansicht „Verschieben“, Flaggen im Rahmen), Version 1.1.0; Akzeptanztests in `tests/e2e/b123-eltern-pc.spec.ts`.

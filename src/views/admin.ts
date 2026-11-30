@@ -1075,15 +1075,15 @@ export function renderAdmin(store: Store): ViewHandle {
     },
   });
 
-  // B-123: am PC wahlweise Tabelle oder die Zeilen zum Ziehen („Verschieben“)
-  let wordsView: 'table' | 'move' = 'table';
+  // B-123: am PC wahlweise die Zeilen zum Ziehen („Verschieben“, Standard) oder die Tabelle
+  let wordsView: 'table' | 'move' = 'move';
   const wordViews = new Map<'table' | 'move', HTMLButtonElement>();
   const wordViewSwitch = el('div', 'admin__word-views');
   wordViewSwitch.setAttribute('role', 'group');
   wordViewSwitch.setAttribute('aria-label', 'Ansicht der Wörter');
   for (const [value, label] of [
-    ['table', 'Tabelle'],
     ['move', 'Verschieben'],
+    ['table', 'Tabelle'],
   ] as const) {
     const button = textButton(label);
     button.classList.add('admin__word-view');
