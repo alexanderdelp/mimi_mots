@@ -20,7 +20,7 @@ import { getSync } from '../sync';
 import { createWordTable } from './admin-table';
 import { syncRow, syncSummary } from './admin-sync';
 import { FLOWERS, FLOWER_NAMES, FLOWER_STAGES, flowerUrl, type Flower } from '../data/flowers';
-import { BLOOM, PLANTED, canPlant, currentPlant } from '../garden';
+import { BLOOM, MAX_PLANTS, PLANTED, canPlant, currentPlant } from '../garden';
 import { LANGUAGE_INFO, flagUrl } from '../data/languages';
 import { MODE_INFO } from '../data/modes';
 import { vocabulary } from '../data/vocabulary';
@@ -542,57 +542,158 @@ export function renderAdmin(store: Store): ViewHandle {
     (minutes) => store.dispatch({ type: 'roundMin', minutes }),
   );
 
-  // Seite „Garten“ (B-114): aktuelle (zuletzt gepflanzte) Blume (0 = keine, dann FLOWERS), ihre
-  // Stufe und der Fortschritt bis zur nächsten Stufe
+  // Seite „Garten“ (B-114, seit B-124 für alle Blumen): oben alle Blumen des Gartens – ein Tipp
+  // wählt eine (zu Beginn die zuletzt gepflanzte), „+“ fügt eine blühende hinzu. Die Regler darunter
+  // gelten für die gewählte: Sorte (0 = entfernen), Stufe; der Fortschritt nur für die letzte,
+  // solange sie wächst.
+  let plantIndex: number | null = null; // null = die zuletzt gepflanzte
+  const selectedIndex = (): number | null => {
+    const count = store.getState().data.garden.plants.length;
+    if (count === 0) return null;
+    return plantIndex !== null && plantIndex < count ? plantIndex : count - 1;
+  };
+  const selectedPlant = () => {
+    const index = selectedIndex();
+    return index === null ? null : store.getState().data.garden.plants[index];
+  };
+  const plantStrip = el('div', 'admin__plants');
+  plantStrip.setAttribute('role', 'group');
+  plantStrip.setAttribute('aria-label', 'Blumen im Garten');
+  const addPlantButton = el('button', 'admin__add-plant', '+');
+  addPlantButton.type = 'button';
+  addPlantButton.setAttribute('aria-label', 'Blume hinzufügen');
+  addPlantButton.addEventListener('click', () => {
+    const { data } = store.getState();
+    const before = data.garden;
+    // neue Blume steht vor der wachsenden bzw. am Ende – sie ist danach gewählt
+    plantIndex = canPlant(before) ? before.plants.length : before.plants.length - 1;
+    store.dispatch({ type: 'gardenAdd', flower: data.enabledFlowers[0] ?? FLOWERS[0] });
+  });
+  const removePlantButton = textButton('Blume entfernen');
+  removePlantButton.addEventListener('click', () => {
+    const index = selectedIndex();
+    if (index === null) return;
+    plantIndex = null;
+    store.dispatch({ type: 'gardenRemove', index });
+  });
+  const plantsControl = el('div', 'admin__plants-control');
+  plantsControl.append(plantStrip, removePlantButton);
+  const renderPlants = (off: boolean) => {
+    const { plants } = store.getState().data.garden;
+    const selected = selectedIndex();
+    const tiles = plants.map((p, i) => {
+      const tile = el('button', 'admin__plant');
+      tile.type = 'button';
+      tile.dataset.flower = p.flower;
+      tile.dataset.stage = FLOWER_STAGES[p.stage];
+      tile.setAttribute(
+        'aria-label',
+        `${i + 1}. ${FLOWER_NAMES[p.flower]}, ${STAGE_NAMES[p.stage]}`,
+      );
+      tile.setAttribute('aria-pressed', String(i === selected));
+      tile.disabled = off;
+      tile.append(picture(flowerUrl(p.flower, FLOWER_STAGES[p.stage])).cloneNode());
+      tile.addEventListener('click', () => {
+        plantIndex = i;
+        render();
+      });
+      return tile;
+    });
+    addPlantButton.disabled = off || plants.length >= MAX_PLANTS;
+    removePlantButton.disabled = off || selected === null;
+    plantStrip.replaceChildren(...tiles, addPlantButton);
+    plantStrip.dataset.count = String(plants.length);
+  };
   const currentFlower = createSlider(
-    'Aktueller Samen',
+    'Blume',
     'admin__picture-value',
     (value) => {
       const flower = FLOWERS[value - 1];
       return flower
         ? { node: picture(flowerUrl(flower, 'seed')), text: FLOWER_NAMES[flower] }
-        : { node: '–', text: 'kein Samen' };
+        : { node: '–', text: 'keine Blume' };
     },
-    (value) =>
-      store.dispatch({
-        type: 'gardenFlower',
-        flower: FLOWERS[value - 1] ?? null,
-        at: new Date().toISOString(),
-      }),
+    (value) => {
+      const index = selectedIndex();
+      const flower = FLOWERS[value - 1] ?? null;
+      if (index === null) {
+        // leerer Garten: einpflanzen (B-114)
+        store.dispatch({ type: 'gardenFlower', flower, at: new Date().toISOString() });
+      } else if (flower === null) {
+        plantIndex = null;
+        store.dispatch({ type: 'gardenRemove', index });
+      } else {
+        store.dispatch({ type: 'gardenPlantFlower', index, flower });
+      }
+    },
   );
   const currentStage = createSlider(
     'Stufe',
     'admin__picture-value',
     (value) => {
-      const plant = currentPlant(store.getState().data.garden);
+      const plant = selectedPlant();
       if (!plant) return { node: '–', text: 'keine Pflanze' };
       return {
         node: picture(flowerUrl(plant.flower, FLOWER_STAGES[value])),
         text: STAGE_NAMES[value],
       };
     },
-    (stage) => store.dispatch({ type: 'gardenStage', stage }),
+    (stage) => {
+      const index = selectedIndex();
+      if (index !== null) store.dispatch({ type: 'gardenPlantStage', index, stage });
+    },
   );
   const currentRounds = createSlider(
     'Fortschritt',
     'admin__minutes admin__rounds',
     (value) => {
       const { garden } = store.getState().data;
-      if (canPlant(garden)) return { node: '–', text: 'wächst nicht' }; // keine Pflanze oder Blüte
+      // keine Pflanze, Blüte oder eine frühere Blume markiert (B-124)
+      if (canPlant(garden) || selectedIndex() !== garden.plants.length - 1) {
+        return { node: '–', text: 'wächst nicht' };
+      }
       return { node: `${value} von ${garden.need}`, text: `${value} von ${garden.need} Runden` };
     },
     (rounds) => store.dispatch({ type: 'gardenRounds', rounds }),
   );
+  const plantsRow = settingRow(
+    'Blumen',
+    'Tippen markiert eine Blume. „+“ fügt eine blühende hinzu.',
+    plantsControl,
+  );
+  plantsRow.classList.add('admin__setting--plants');
+  // B-126: fünf Samen – die Kacheln brauchen die Breite der Zeile wie „Blumen“
+  const seedsRow = settingRow(
+    'Samen',
+    'Markiert = steht zur Wahl. Keiner markiert = kein Garten.',
+    seeds,
+  );
+  seedsRow.classList.add('admin__setting--seeds');
   const seedsPanel = el('div', 'admin__other admin__garden');
   seedsPanel.append(
-    settingRow('Samen', 'Markiert = steht zur Wahl. Keiner markiert = kein Garten.', seeds),
-    settingRow('Aktueller Samen', 'Ganz links = keiner (entfernt die Blume).', currentFlower.el),
-    settingRow(
-      'Stufe',
-      'Blüht sie, kommt nach der nächsten Runde ein neuer Samen.',
-      currentStage.el,
-    ),
-    settingRow('Fortschritt', 'Abgeschlossene Runden bis zur nächsten Stufe.', currentRounds.el),
+    seedsRow,
+    plantsRow,
+    // eingerückt: gelten für die unter „Blumen“ markierte Blume
+    ...[
+      settingRow(
+        'Blume',
+        'Gilt für die markierte Blume. Ganz links = entfernen.',
+        currentFlower.el,
+      ),
+      settingRow(
+        'Stufe',
+        'Blüht die letzte, kommt nach der nächsten Runde ein neuer Samen.',
+        currentStage.el,
+      ),
+      settingRow(
+        'Fortschritt',
+        'Runden bis zur nächsten Stufe – nur für die zuletzt gepflanzte.',
+        currentRounds.el,
+      ),
+    ].map((row) => {
+      row.classList.add('admin__setting--sub');
+      return row;
+    }),
   );
 
   // B-90: „Sonstiges“ aufgeteilt in Runde, Begleiter und Gerät
@@ -842,8 +943,11 @@ export function renderAdmin(store: Store): ViewHandle {
     duration.set(data.roundMin, ROUND_MIN_LOWEST, ROUND_MIN_HIGHEST);
     // B-114: ohne Samen ist der Garten aus – die Regler sind dann gesperrt
     const off = !gardenOn(data);
-    const plant = currentPlant(data.garden);
-    const growing = !canPlant(data.garden);
+    // B-124: die Regler gelten für die markierte Blume, der Fortschritt nur für die letzte
+    const plant = selectedPlant();
+    const isLast = selectedIndex() === data.garden.plants.length - 1;
+    const growing = !canPlant(data.garden) && isLast;
+    renderPlants(off);
     currentFlower.set(plant ? FLOWERS.indexOf(plant.flower) + 1 : 0, 0, FLOWERS.length, off);
     currentStage.set(plant?.stage ?? PLANTED, PLANTED, BLOOM, off || !plant);
     currentRounds.set(growing ? data.garden.rounds : 0, 0, data.garden.need - 1, off || !growing);
@@ -988,15 +1092,15 @@ export function renderAdmin(store: Store): ViewHandle {
     },
   });
 
-  // B-123: am PC wahlweise Tabelle oder die Zeilen zum Ziehen („Verschieben“)
-  let wordsView: 'table' | 'move' = 'table';
+  // B-123: am PC wahlweise die Zeilen zum Ziehen („Verschieben“, Standard) oder die Tabelle
+  let wordsView: 'table' | 'move' = 'move';
   const wordViews = new Map<'table' | 'move', HTMLButtonElement>();
   const wordViewSwitch = el('div', 'admin__word-views');
   wordViewSwitch.setAttribute('role', 'group');
   wordViewSwitch.setAttribute('aria-label', 'Ansicht der Wörter');
   for (const [value, label] of [
-    ['table', 'Tabelle'],
     ['move', 'Verschieben'],
+    ['table', 'Tabelle'],
   ] as const) {
     const button = textButton(label);
     button.classList.add('admin__word-view');

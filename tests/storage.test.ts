@@ -97,7 +97,7 @@ describe('defaults', () => {
       brakeNew: true,
       disabledWords: { en: [], fr: [], ja: [] },
       roundMin: 5,
-      enabledFlowers: ['sunflower', 'peony', 'clematis'],
+      enabledFlowers: ['sunflower', 'peony', 'clematis', 'poinsettia', 'snowstar'],
       garden: { plants: [], rounds: 0, need: 3 },
     });
   });
@@ -612,7 +612,7 @@ describe('Rundendauer (B-93)', () => {
 
 describe('Samen (B-109)', () => {
   it('AT-109.2: fehlend oder ungültig → alle; sonst bekannte in fester Reihenfolge', () => {
-    const all = ['sunflower', 'peony', 'clematis'];
+    const all = ['sunflower', 'peony', 'clematis', 'poinsettia', 'snowstar'];
     const old: Partial<ChildData> = valid();
     delete old.enabledFlowers;
     expect(sanitizeChild(old).enabledFlowers).toEqual(all);
@@ -626,6 +626,33 @@ describe('Samen (B-109)', () => {
     }
     const mixed = sanitizeChild({ ...valid(), enabledFlowers: ['clematis', 'rose', 'sunflower'] });
     expect(mixed.enabledFlowers).toEqual(['sunflower', 'clematis']);
+  });
+
+  it('B-126: gespeicherte Auswahl aus der Zeit mit drei Samen bleibt, neue Samen sind dort aus', () => {
+    // echte Daten vor B-126: alle drei damaligen Samen freigegeben, eine Blume im Garten
+    const before = {
+      ...valid(),
+      enabledFlowers: ['sunflower', 'peony', 'clematis'],
+      garden: { plants: [{ flower: 'peony', stage: 5 }], rounds: 0, need: 4 },
+    };
+    const child = sanitizeChild(JSON.parse(JSON.stringify(before)));
+    expect(child.enabledFlowers).toEqual(['sunflower', 'peony', 'clematis']);
+    expect(child.garden.plants).toEqual([{ flower: 'peony', stage: 5 }]);
+    // Weihnachtsstern und Schneestern bleiben gespeichert, auch im Garten
+    const with5 = sanitizeChild({
+      ...valid(),
+      enabledFlowers: ['snowstar', 'poinsettia'],
+      garden: {
+        plants: [
+          { flower: 'poinsettia', stage: 5 },
+          { flower: 'snowstar', stage: 2 },
+        ],
+        rounds: 1,
+        need: 4,
+      },
+    });
+    expect(with5.enabledFlowers).toEqual(['poinsettia', 'snowstar']);
+    expect(with5.garden.plants.map((p) => p.flower)).toEqual(['poinsettia', 'snowstar']);
   });
 });
 
