@@ -624,3 +624,11 @@ Erledigte Aufgaben aus `backlog.md` samt Akzeptanztests und Notizen, wörtlich w
   - AT-123.9 Verschieben (Wunsch 2026-11-30): Am PC lässt sich zwischen „Verschieben“ (vorn, Standard; Änderung 2026-11-30 mit B-124) und „Tabelle“ umschalten; „Verschieben“ zeigt wie am iPad alle Wörter als Bild in den Stufen, mit der Maus in eine andere Stufe ziehen ändert den Lernstand.
   - AT-123.10 Flaggen: Die Flaggen am PC bleiben innerhalb ihres Kachelrahmens.
   - Abgenommen 2026-11-30 mit Nachbesserungen (Ansicht „Verschieben“, Flaggen im Rahmen), Version 1.1.0; Akzeptanztests in `tests/e2e/b123-eltern-pc.spec.ts`.
+- [x] **B-124 Ganzen Garten bearbeiten** (Nutzerentscheidung 2026-11-30, Schritt 3): Im Elternbereich (Seite „Garten“) lassen sich alle Blumen des Gartens bearbeiten, nicht nur die aktuelle: als Liste in der Reihenfolge des Einpflanzens Blume hinzufügen, entfernen, Sorte und Stufe ändern. Die letzte wächst weiter wie bisher (Fortschritt bleibt einstellbar). Auf dem iPad mit Touch-Zielen ≥ 88 px, am PC (B-123) bequem mit der Maus.
+  - AT-124.1 Alle Blumen: Die Seite „Garten“ zeigt alle Blumen als Reihe von Bildern in der Reihenfolge des Einpflanzens, jede in ihrer Stufe; zu Beginn ist die zuletzt gepflanzte markiert.
+  - AT-124.2 Ändern: Tipp markiert eine Blume; die Regler „Blume“ (Sorte) und „Stufe“ gelten dann für genau diese, die anderen bleiben unverändert. „Fortschritt“ gibt es nur für die zuletzt gepflanzte, solange sie wächst.
+  - AT-124.3 Hinzufügen: „+“ fügt eine blühende Blume hinzu (erste freigegebene Sorte); wächst gerade eine, kommt die neue davor, die wachsende wächst weiter. Die neue ist danach markiert.
+  - AT-124.4 Entfernen: „Blume entfernen“ (oder der Regler „Blume“ ganz links) nimmt die markierte heraus; bei der zuletzt gepflanzten beginnt der Fortschritt neu (wie B-114).
+  - AT-124.5 Garten aus: Ist kein Samen freigegeben, sind Blumen und „+“ gesperrt.
+  - AT-124.6 Layout: Mit 1, 8, 20 und 40 Blumen passt die Seite ohne Scrollen auf die iPad-Viewports; Kacheln mindestens 44 px. Auf dem iPhone ist die Reihe einzeilig und wischt bei vielen Blumen seitlich, der Rest passt.
+  - Abgenommen 2026-11-30 mit Nachbesserungen (am PC „Verschieben“ vorn und Standard, Zurücksetzen ohne Springen, Regler unter „Blumen“ eingerückt), Version 1.2.0; Akzeptanztests in `tests/e2e/b124-garten-bearbeiten.spec.ts`.
