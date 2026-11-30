@@ -1,5 +1,5 @@
 /**
- * B-122: Cloudflare-Worker vor den statischen Assets. Nur `/api/*` landet hier
+ * B-122: Cloudflare-Worker vor den statischen Assets. Nur `/api/*` (und seit B-123 `/eltern`) landet hier
  * (`assets.run_worker_first` in wrangler.jsonc), alles andere liefert Cloudflare direkt aus.
  *
  * - `/api/auth/*` → Neon Auth. Das Sitzungs-Cookie gehört so zur eigenen Adresse – Safari
@@ -12,6 +12,7 @@
  * der Produktionsadresse – so funktionieren auch die Vorschauen `<branch>.mimimots.bytekaska.de`,
  * ohne dass jede einzeln eingetragen werden muss.
  */
+import { isParentPath } from '../src/desk';
 
 export interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> };
@@ -109,6 +110,10 @@ export default {
       return proxy(request, env.NEON_DATA_URL, DATA_PREFIX, { cookies: false, origin: null });
     }
     if (pathname.startsWith('/api/')) return new Response('not found', { status: 404 });
+    // B-123: /eltern ist dieselbe App (öffnet den Elternbereich direkt) – Startseite ausliefern
+    if (isParentPath(pathname)) {
+      return env.ASSETS.fetch(new Request(new URL('/', request.url), request));
+    }
     return env.ASSETS.fetch(request);
   },
 };

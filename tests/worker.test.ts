@@ -92,6 +92,12 @@ describe('B-122 Worker vor Neon', () => {
       expect(await (await worker.fetch(new Request('https://m.example/'), env)).text()).toBe(
         'asset',
       );
+      // B-123: /eltern liefert die Startseite (index.html) aus
+      for (const path of ['/eltern', '/eltern/']) {
+        await worker.fetch(new Request(`https://m.example${path}`), env);
+        const asked = vi.mocked(env.ASSETS.fetch).mock.calls.at(-1)![0] as Request;
+        expect(new URL(asked.url).pathname, path).toBe('/');
+      }
     } finally {
       vi.unstubAllGlobals();
     }
@@ -100,7 +106,7 @@ describe('B-122 Worker vor Neon', () => {
   it('wrangler.jsonc: Worker nur für /api, dieselben Neon-Adressen wie der lokale Proxy', () => {
     const wrangler = readFileSync('wrangler.jsonc', 'utf8');
     expect(wrangler).toMatch(/"main": "\.\/worker\/index\.ts"/);
-    expect(wrangler).toMatch(/"run_worker_first": \["\/api\/\*"\]/);
+    expect(wrangler).toMatch(/"run_worker_first": \["\/api\/\*", "\/eltern", "\/eltern\/"\]/);
     expect(wrangler).toContain(`"NEON_AUTH_URL": "${NEON_AUTH_URL}"`);
     expect(wrangler).toContain(`"NEON_DATA_URL": "${NEON_DATA_URL}"`);
     // Vorschauen übernehmen `vars` nicht – dieselben Werte stehen im Block `previews`

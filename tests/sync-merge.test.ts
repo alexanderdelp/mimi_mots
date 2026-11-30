@@ -232,6 +232,18 @@ describe('B-122 applyPull', () => {
     expect(updated.updatedAt).toBe(T1);
   });
 
+  it('B-123 neues Gerät: das leere Kind ohne Namen fällt weg, wenn Kinder ankommen', () => {
+    const blank = child(ID_A, null);
+    const applied = applyPull([blank], emptyOutbox(), pull({ children: [remoteChild()] }));
+    expect(applied.children.map((c) => c.name)).toEqual(['Mia']);
+    // nichts angekommen: das leere Kind bleibt
+    expect(applyPull([blank], emptyOutbox(), pull({})).children).toEqual([blank]);
+    // ohne Namen, aber mit Lernstand (z. B. aus einer alten Version): bleibt
+    const played = child(ID_A, null, { progress: lina.progress });
+    const kept = applyPull([played], emptyOutbox(), pull({ children: [remoteChild()] }));
+    expect(kept.children.map((c) => c.name)).toEqual([null, 'Mia']);
+  });
+
   it('höchstens vier Kinder, ungültige Zeilen werden übergangen', () => {
     const four = [
       ID_A,

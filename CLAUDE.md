@@ -92,6 +92,7 @@ src/
   views/seed.ts      Samen wählen nach einer abgeschlossenen Lernreise (B-112)
   views/garden.ts    Garten des Kinds (B-112); Logik in garden.ts (Wachstum, Samenwahl)
   views/admin.ts     Elternbereich (verstecktes Halten des Icons, B-69; Übersicht mit Karten und Seiten, B-90)
+                     am PC Seitenleiste und Wörter-Tabelle (admin-table.ts), /eltern direkt (desk.ts, B-123)
   views/admin-sync.ts Zeile „Sichern“ auf der Seite Gerät (B-122)
   views/view.ts      Typ ViewHandle
   sync/              Abgleich mit Neon (B-122): merge.ts, api.ts, sync.ts, index.ts
