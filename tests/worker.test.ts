@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import worker, { rewriteCookie, targetUrl, type Env } from '../worker/index';
+import worker, { HSTS, httpsRedirect, rewriteCookie, targetUrl, type Env } from '../worker/index';
 import { NEON_AUTH_URL, NEON_DATA_URL } from '../tools/neon';
 
 const env: Env = {
@@ -103,15 +103,65 @@ describe('B-122 Worker vor Neon', () => {
     }
   });
 
-  it('wrangler.jsonc: Worker nur für /api, dieselben Neon-Adressen wie der lokale Proxy', () => {
+  it('wrangler.jsonc: Worker vor allen Requests (B-125), dieselben Neon-Adressen wie der lokale Proxy', () => {
     const wrangler = readFileSync('wrangler.jsonc', 'utf8');
     expect(wrangler).toMatch(/"main": "\.\/worker\/index\.ts"/);
-    expect(wrangler).toMatch(/"run_worker_first": \["\/api\/\*", "\/eltern", "\/eltern\/"\]/);
+    expect(wrangler).toMatch(/"run_worker_first": true/);
     expect(wrangler).toContain(`"NEON_AUTH_URL": "${NEON_AUTH_URL}"`);
     expect(wrangler).toContain(`"NEON_DATA_URL": "${NEON_DATA_URL}"`);
     // Vorschauen übernehmen `vars` nicht – dieselben Werte stehen im Block `previews`
     for (const name of ['NEON_AUTH_URL', 'NEON_DATA_URL', 'NEON_AUTH_ORIGIN']) {
       expect(wrangler.match(new RegExp(`"${name}": "[^"]+"`, 'g')), name).toHaveLength(2);
+    }
+  });
+});
+
+describe('B-125 nur https', () => {
+  it('AT-125.1: http leitet dauerhaft auf https um – Pfad und Query bleiben', async () => {
+    for (const host of [
+      'mimimots.bytekaska.de',
+      'main.mimimots.bytekaska.de',
+      'feat-b-125-nur-https.mimimots.bytekaska.de',
+    ]) {
+      const res = await worker.fetch(new Request(`http://${host}/eltern?x=1`), env);
+      expect(res.status, host).toBe(301);
+      expect(res.headers.get('location')).toBe(`https://${host}/eltern?x=1`);
+    }
+    // ohne Assets oder Neon zu fragen
+    vi.mocked(env.ASSETS.fetch).mockClear();
+    await worker.fetch(new Request('http://mimimots.bytekaska.de/assets/index.js'), env);
+    expect(env.ASSETS.fetch).not.toHaveBeenCalled();
+  });
+
+  it('AT-125.1: POST über http behält Methode und Inhalt (308)', () => {
+    const res = httpsRedirect(
+      new Request('http://mimimots.bytekaska.de/api/auth/sign-in', { method: 'POST', body: '{}' }),
+    )!;
+    expect(res.status).toBe(308);
+    expect(res.headers.get('location')).toBe('https://mimimots.bytekaska.de/api/auth/sign-in');
+    expect(httpsRedirect(new Request('http://m.example/', { method: 'HEAD' }))!.status).toBe(301);
+  });
+
+  it('AT-125.2: https-Antworten tragen HSTS (ein Jahr), Inhalt und Status bleiben', async () => {
+    expect(HSTS).toBe('max-age=31536000');
+    vi.mocked(env.ASSETS.fetch).mockResolvedValueOnce(
+      new Response('fehlt', { status: 404, headers: { 'content-type': 'text/plain' } }),
+    );
+    const res = await worker.fetch(new Request('https://mimimots.bytekaska.de/x.png'), env);
+    expect(res.status).toBe(404);
+    expect(await res.text()).toBe('fehlt');
+    expect(res.headers.get('content-type')).toBe('text/plain');
+    expect(res.headers.get('strict-transport-security')).toBe(HSTS);
+    const page = await worker.fetch(new Request('https://mimimots.bytekaska.de/eltern'), env);
+    expect(page.headers.get('strict-transport-security')).toBe(HSTS);
+  });
+
+  it('AT-125.4: lokal (wrangler dev) bleibt http erlaubt, ohne HSTS', async () => {
+    for (const host of ['localhost:8787', '127.0.0.1:8787', '[::1]:8787']) {
+      expect(httpsRedirect(new Request(`http://${host}/`)), host).toBeNull();
+      const res = await worker.fetch(new Request(`http://${host}/`), env);
+      expect(res.status, host).toBe(200);
+      expect(res.headers.get('strict-transport-security')).toBeNull();
     }
   });
 });

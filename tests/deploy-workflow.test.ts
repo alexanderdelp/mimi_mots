@@ -42,6 +42,9 @@ describe('wrangler.jsonc', () => {
     // keine workers.dev-Adressen (2026-11-29): nur bytekaska.de, auch für Vorschauen
     expect(wrangler).toMatch(/"workers_dev": false/);
     expect(wrangler).toMatch(/"preview_urls": false/);
+    // B-125 (AT-125.3): genau einmal, nicht irgendwo wieder eingeschaltet
+    expect(wrangler.match(/"workers_dev":/g)).toHaveLength(1);
+    expect(wrangler.match(/"preview_urls":/g)).toHaveLength(1);
   });
 
   it('eigene Domain mit Vorschauen je Branch', () => {

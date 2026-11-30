@@ -1,6 +1,12 @@
 /**
- * B-122: Cloudflare-Worker vor den statischen Assets. Nur `/api/*` (und seit B-123 `/eltern`) landet hier
- * (`assets.run_worker_first` in wrangler.jsonc), alles andere liefert Cloudflare direkt aus.
+ * B-122: Cloudflare-Worker vor den statischen Assets. Seit B-125 läuft jeder Request zuerst hier
+ * durch (`assets.run_worker_first: true` in wrangler.jsonc):
+ *
+ * - `http://` → dauerhaft auf `https://` umleiten (B-125: nur unter https gibt es Service Worker,
+ *   also Offline); https-Antworten tragen HSTS, damit der Browser künftig gleich https nimmt.
+ *   Lokal (`wrangler dev` auf localhost) bleibt http erlaubt.
+ * - `/eltern` (B-123) → Startseite, die App öffnet den Elternbereich.
+ * - alles andere → statische Assets.
  *
  * - `/api/auth/*` → Neon Auth. Das Sitzungs-Cookie gehört so zur eigenen Adresse – Safari
  *   behielte ein Cookie von neon.tech nicht (Nutzerentscheidung 2026-11-29).
@@ -93,27 +99,57 @@ export async function proxy(
   });
 }
 
+/** Hosts der lokalen Entwicklung: dort kein https. */
+const LOCAL = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+/** B-125: HSTS für ein Jahr – ohne `includeSubDomains`, jede Adresse (Vorschauen) für sich. */
+export const HSTS = 'max-age=31536000';
+
+/** B-125: http → https mit demselben Pfad und derselben Query; GET/HEAD 301, sonst 308 (behält
+ *  Methode und Inhalt). `null`, wenn schon https oder lokal. */
+export function httpsRedirect(request: Request): Response | null {
+  const url = new URL(request.url);
+  if (url.protocol !== 'http:' || LOCAL.has(url.hostname)) return null;
+  url.protocol = 'https:';
+  const status = request.method === 'GET' || request.method === 'HEAD' ? 301 : 308;
+  return new Response(null, { status, headers: { location: url.href } });
+}
+
+function withHsts(response: Response, url: URL): Response {
+  if (url.protocol !== 'https:') return response;
+  const out = new Response(response.body, response);
+  out.headers.set('strict-transport-security', HSTS);
+  return out;
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    const { pathname } = new URL(request.url);
-    if (pathname.startsWith('/api/') && !(env.NEON_AUTH_URL && env.NEON_DATA_URL)) {
-      // Einstellung fehlt (z. B. `vars` nicht im Block `previews`): klarer Fehler statt Absturz
-      return new Response('not configured', { status: 503 });
-    }
-    if (pathname === AUTH_PREFIX || pathname.startsWith(`${AUTH_PREFIX}/`)) {
-      return proxy(request, env.NEON_AUTH_URL, AUTH_PREFIX, {
-        cookies: true,
-        origin: env.NEON_AUTH_ORIGIN,
-      });
-    }
-    if (pathname.startsWith(`${DATA_PREFIX}/`)) {
-      return proxy(request, env.NEON_DATA_URL, DATA_PREFIX, { cookies: false, origin: null });
-    }
-    if (pathname.startsWith('/api/')) return new Response('not found', { status: 404 });
-    // B-123: /eltern ist dieselbe App (öffnet den Elternbereich direkt) – Startseite ausliefern
-    if (isParentPath(pathname)) {
-      return env.ASSETS.fetch(new Request(new URL('/', request.url), request));
-    }
-    return env.ASSETS.fetch(request);
+    const redirect = httpsRedirect(request);
+    if (redirect) return redirect;
+    return withHsts(await route(request, env), new URL(request.url));
   },
 };
+
+/** Wohin ein https-Request geht: Neon (Anmeldung, Daten), /eltern oder die Assets. */
+async function route(request: Request, env: Env): Promise<Response> {
+  const { pathname } = new URL(request.url);
+  if (pathname.startsWith('/api/') && !(env.NEON_AUTH_URL && env.NEON_DATA_URL)) {
+    // Einstellung fehlt (z. B. `vars` nicht im Block `previews`): klarer Fehler statt Absturz
+    return new Response('not configured', { status: 503 });
+  }
+  if (pathname === AUTH_PREFIX || pathname.startsWith(`${AUTH_PREFIX}/`)) {
+    return proxy(request, env.NEON_AUTH_URL, AUTH_PREFIX, {
+      cookies: true,
+      origin: env.NEON_AUTH_ORIGIN,
+    });
+  }
+  if (pathname.startsWith(`${DATA_PREFIX}/`)) {
+    return proxy(request, env.NEON_DATA_URL, DATA_PREFIX, { cookies: false, origin: null });
+  }
+  if (pathname.startsWith('/api/')) return new Response('not found', { status: 404 });
+  // B-123: /eltern ist dieselbe App (öffnet den Elternbereich direkt) – Startseite ausliefern
+  if (isParentPath(pathname)) {
+    return env.ASSETS.fetch(new Request(new URL('/', request.url), request));
+  }
+  return env.ASSETS.fetch(request);
+}

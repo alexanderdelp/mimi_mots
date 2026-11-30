@@ -52,6 +52,7 @@ npm run test:audio   # Tests des Audio-Skripts (Python)
 npm run db:migrate   # Migrationen einspielen (DATABASE_URL aus neon.env; sonst macht es der Workflow db.yml)
 npm run db:status    # Stand der Migrationen
 npm run db:allow -- add <mail>   # Mail-Adresse für den Abgleich freigeben (auch remove, list)
+npm run check:https  # nach dem Ausliefern: http → https, HSTS, kein workers.dev (B-125; -- <host> für Vorschauen)
 ```
 
 ## Projektstruktur (Ziel)
@@ -101,13 +102,14 @@ src/
                      drag-move.ts, icons.ts, long-press.ts, timer-dial.ts
   styles/            tokens.css, base.css, components.css, je Ansicht welcome/start/round/end/
                      sleep/admin/words/seed/garden/portrait.css (B-92)
-worker/              Cloudflare-Worker vor den Assets, nur /api/* (B-122)
+worker/              Cloudflare-Worker vor allen Requests: /api/*, /eltern, http → https (B-122/B-123/B-125)
 db/migrations/       SQL-Migrationen (dbmate, B-122)
 assets/              Quellbilder, die nicht ausgeliefert werden (blumen.png)
 scripts/             generate_audio.py (+ melo_synth.py, test_generate_audio.py), render-icons.mjs,
                      split-flowers.mjs, xmas-hats.mjs,
                      run-python.mjs
-tools/               hoerpruefung.html, stimmwahl.html, api-test.html (nur Dev-Server, B-104), telegram.mjs
+tools/               hoerpruefung.html, stimmwahl.html, api-test.html (nur Dev-Server, B-104), telegram.mjs,
+                     https-check.mjs (B-125)
 audio-choices.json   Stimmwahl je Wort (B-78); audio-check.md: Hörprüfliste
 docs/archiv/         erledigte Aufgaben, Chronik der Entscheidungen (nur bei Bedarf lesen)
 tests/               *.test.ts (Vitest), e2e/*.spec.ts (Playwright; Import aus e2e/fixtures.ts –
