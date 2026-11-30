@@ -901,8 +901,14 @@ export function renderAdmin(store: Store): ViewHandle {
     }
 
     if (desk) {
+      // B-123: am PC Tabelle oder „Verschieben“ (Wörter als Bilder in Stufen ziehen wie am iPad)
       table?.render(language, mode);
-      return;
+      if (table) table.el.hidden = wordsView !== 'table';
+      levels.hidden = wordsView !== 'move';
+      wordViews.forEach((button, value) =>
+        button.setAttribute('aria-pressed', String(value === wordsView)),
+      );
+      if (wordsView === 'table') return;
     }
     const groups = wordsByLevel(progress, language);
     if (vocabulary(language).length === 0) {
@@ -982,14 +988,37 @@ export function renderAdmin(store: Store): ViewHandle {
     },
   });
 
-  // B-123: am PC die Tabelle statt der Zeilen zum Ziehen
+  // B-123: am PC wahlweise Tabelle oder die Zeilen zum Ziehen („Verschieben“)
+  let wordsView: 'table' | 'move' = 'table';
+  const wordViews = new Map<'table' | 'move', HTMLButtonElement>();
+  const wordViewSwitch = el('div', 'admin__word-views');
+  wordViewSwitch.setAttribute('role', 'group');
+  wordViewSwitch.setAttribute('aria-label', 'Ansicht der Wörter');
+  for (const [value, label] of [
+    ['table', 'Tabelle'],
+    ['move', 'Verschieben'],
+  ] as const) {
+    const button = textButton(label);
+    button.classList.add('admin__word-view');
+    button.addEventListener('click', () => {
+      wordsView = value;
+      render();
+    });
+    wordViews.set(value, button);
+    wordViewSwitch.append(button);
+  }
   const table = desk
     ? createWordTable(
         store,
         LEVELS.map((level) => ({ level, label: levelOption(level) })),
       )
     : null;
-  languagesPanel.append(toolbar, table ? table.el : levels);
+  if (table) {
+    toolbar.append(wordViewSwitch);
+    languagesPanel.append(toolbar, table.el, levels);
+  } else {
+    languagesPanel.append(toolbar, levels);
+  }
   panels.runde.append(roundSettings);
   panels.begleiter.append(companionSettings);
   panels.geraet.append(deviceSettings);

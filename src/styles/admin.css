@@ -1507,3 +1507,35 @@
 .view--admin[data-layout='desk'] .admin__toolbar {
   align-items: center;
 }
+
+/* B-123: Flaggen passend zu den kleineren Kacheln am PC */
+.view--admin[data-layout='desk'] .admin__flag {
+  width: 48px;
+  height: 32px;
+}
+
+/* B-123: Umschalter Tabelle / Verschieben; „Verschieben“ wie am iPad, aber ohne Einpassen
+   (am PC darf der Inhalt scrollen) */
+.admin__word-views {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.admin__word-view[aria-pressed='true'] {
+  background: var(--lila-100);
+  box-shadow: inset 0 0 0 3px var(--lila-700);
+}
+
+.view--admin[data-layout='desk'] .admin__levels {
+  flex: none;
+}
+
+.admin__levels[hidden],
+.admin__table-wrap[hidden] {
+  display: none;
+}
+
+.view--admin[data-layout='desk'] .admin__word {
+  cursor: grab;
+}

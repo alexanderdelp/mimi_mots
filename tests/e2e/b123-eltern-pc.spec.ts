@@ -127,7 +127,7 @@ test.describe('B-123 Elternbereich am PC', () => {
       await seedProgress(page);
       await page.goto('./eltern');
       await expect(page.locator('.admin__table')).toBeVisible();
-      await expect(page.locator('.admin__levels')).toHaveCount(0);
+      await expect(page.locator('.admin__levels')).toBeHidden(); // erst mit „Verschieben“
       await expect(page.locator('.admin__table th')).toHaveText([
         '',
         'Bild',
@@ -231,6 +231,61 @@ test.describe('B-123 Elternbereich am PC', () => {
       });
       expect(focus.inContent).toBe(true);
       expect(focus.style).toBe('solid');
+    });
+  });
+
+  test.describe('Verschieben am PC', () => {
+    test.use({ ...PC, viewport: { width: 1280, height: 800 } });
+
+    test('AT-123.9: Ansicht „Verschieben“ – alle Wörter als Bild, mit der Maus in eine Stufe ziehen', async ({
+      page,
+    }) => {
+      await prepare(page);
+      await seedProgress(page);
+      await page.goto('./eltern');
+      await expect(btn(page, 'Tabelle')).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.locator('.admin__levels')).toBeHidden();
+      await btn(page, 'Verschieben').click();
+      await expect(btn(page, 'Verschieben')).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.locator('.admin__table')).toBeHidden();
+      await expect(page.locator('.admin__level')).toHaveCount(6);
+      const words = page.locator('.admin__word');
+      expect(await words.count()).toBe(await page.locator('.admin__table-row').count());
+      await expect(page.locator('.admin__level[data-level="2"] .admin__word')).toHaveAttribute(
+        'data-word-id',
+        'katze',
+      );
+      // Wort mit der Maus in Stufe 3 ziehen
+      const center = async (selector: string) => {
+        const box = (await page.locator(selector).first().boundingBox())!;
+        return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      };
+      const from = await center('.admin__word[data-word-id="pferd"]');
+      const to = await center('.admin__level[data-level="3"] .admin__words');
+      await page.mouse.move(from.x, from.y);
+      await page.mouse.down();
+      await page.mouse.move(to.x, to.y, { steps: 8 });
+      await page.mouse.up();
+      await expect(
+        page.locator('.admin__level[data-level="3"] .admin__word[data-word-id="pferd"]'),
+      ).toHaveCount(1);
+      expect((await storedAll(page)).children[0].progress.fr.pferd.box).toBe(3);
+      // zurück zur Tabelle: dort steht dieselbe Stufe
+      await btn(page, 'Tabelle').click();
+      await expect(level(page, 'pferd')).toHaveValue('3');
+    });
+
+    test('AT-123.10: Flaggen bleiben in ihrem Rahmen @layout', async ({ page }) => {
+      await prepare(page, {});
+      await page.goto('./eltern');
+      const fits = await page.locator('.admin__languages .choice-tile').evaluateAll((tiles) =>
+        tiles.map((tile) => {
+          const t = tile.getBoundingClientRect();
+          const f = tile.querySelector('img')!.getBoundingClientRect();
+          return f.left >= t.left && f.right <= t.right && f.top >= t.top && f.bottom <= t.bottom;
+        }),
+      );
+      expect(fits).toEqual([true, true, true]);
     });
   });
 
