@@ -12,6 +12,11 @@ import {
   setCurrentFlower,
   setCurrentRounds,
   setCurrentStage,
+  MAX_PLANTS,
+  addPlant,
+  removePlant,
+  setPlantFlower,
+  setPlantStage,
   type Garden,
 } from '../src/garden';
 
@@ -130,5 +135,61 @@ describe('Einstellen im Elternbereich (B-114)', () => {
     for (const bad of [-1, 4, 1.5]) expect(setCurrentRounds(growing, bad)).toBe(growing);
     expect(setCurrentRounds(done, 1)).toBe(done);
     expect(completeRound(setCurrentRounds(growing, 3), AT).harvest).toBe('grew');
+  });
+});
+
+describe('Ganzen Garten bearbeiten (B-124)', () => {
+  const garden: Garden = {
+    plants: [
+      { flower: 'sunflower', stage: BLOOM },
+      { flower: 'peony', stage: BLOOM },
+      { flower: 'clematis', stage: 2 },
+    ],
+    rounds: 2,
+    need: 5,
+  };
+
+  it('Sorte und Stufe einer früheren Blume ändern, die übrigen bleiben', () => {
+    const changed = setPlantStage(setPlantFlower(garden, 0, 'clematis'), 0, 3);
+    expect(changed.plants).toEqual([
+      { flower: 'clematis', stage: 3 },
+      garden.plants[1],
+      garden.plants[2],
+    ]);
+    expect(changed.rounds).toBe(2);
+    expect(setPlantFlower(garden, 1, 'peony')).toBe(garden); // gleich: nichts zu tun
+    expect(setPlantStage(garden, 0, 0)).toBe(garden); // Samen ist keine Stufe im Garten
+    expect(setPlantStage(garden, 7, 2)).toBe(garden);
+  });
+
+  it('die letzte Blume: Stufe wie B-114 (Blüte setzt den Fortschritt zurück)', () => {
+    const bloomed = setPlantStage(garden, 2, BLOOM);
+    expect(bloomed.plants[2].stage).toBe(BLOOM);
+    expect(bloomed.rounds).toBe(0);
+  });
+
+  it('hinzufügen: blühend, vor die wachsende; sonst ans Ende; höchstens MAX_PLANTS', () => {
+    const added = addPlant(garden, 'sunflower');
+    expect(added.plants.map((p) => p.flower)).toEqual([
+      'sunflower',
+      'peony',
+      'sunflower',
+      'clematis',
+    ]);
+    expect(added.plants[2].stage).toBe(BLOOM);
+    expect(added.rounds).toBe(2); // die wachsende wächst weiter
+    expect(addPlant(emptyGarden(), 'peony').plants).toEqual([{ flower: 'peony', stage: BLOOM }]);
+    let full = emptyGarden();
+    for (let i = 0; i < MAX_PLANTS + 3; i++) full = addPlant(full, 'peony');
+    expect(full.plants).toHaveLength(MAX_PLANTS);
+  });
+
+  it('entfernen: frühere einfach weg; die letzte wie B-114', () => {
+    expect(removePlant(garden, 0).plants.map((p) => p.flower)).toEqual(['peony', 'clematis']);
+    expect(removePlant(garden, 0).rounds).toBe(2);
+    const last = removePlant(garden, 2);
+    expect(last.plants.map((p) => p.flower)).toEqual(['sunflower', 'peony']);
+    expect(last.rounds).toBe(0);
+    expect(removePlant(garden, 3)).toBe(garden);
   });
 });

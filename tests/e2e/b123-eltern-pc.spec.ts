@@ -126,8 +126,9 @@ test.describe('B-123 Elternbereich am PC', () => {
       await prepare(page);
       await seedProgress(page);
       await page.goto('./eltern');
+      await btn(page, 'Tabelle').click(); // Standard ist „Verschieben“ (AT-123.9)
       await expect(page.locator('.admin__table')).toBeVisible();
-      await expect(page.locator('.admin__levels')).toBeHidden(); // erst mit „Verschieben“
+      await expect(page.locator('.admin__levels')).toBeHidden();
       await expect(page.locator('.admin__table th')).toHaveText([
         '',
         'Bild',
@@ -160,6 +161,7 @@ test.describe('B-123 Elternbereich am PC', () => {
     }) => {
       await prepare(page, {});
       await page.goto('./eltern');
+      await btn(page, 'Tabelle').click();
       const search = page.getByRole('searchbox', { name: 'Wörter suchen' });
       await search.fill('ch');
       const visible = page.locator('.admin__table-row:visible');
@@ -237,16 +239,19 @@ test.describe('B-123 Elternbereich am PC', () => {
   test.describe('Verschieben am PC', () => {
     test.use({ ...PC, viewport: { width: 1280, height: 800 } });
 
-    test('AT-123.9: Ansicht „Verschieben“ – alle Wörter als Bild, mit der Maus in eine Stufe ziehen', async ({
+    test('AT-123.9: Ansicht „Verschieben“ (Standard) – alle Wörter als Bild, mit der Maus in eine Stufe ziehen', async ({
       page,
     }) => {
       await prepare(page);
       await seedProgress(page);
       await page.goto('./eltern');
-      await expect(btn(page, 'Tabelle')).toHaveAttribute('aria-pressed', 'true');
-      await expect(page.locator('.admin__levels')).toBeHidden();
-      await btn(page, 'Verschieben').click();
+      // „Verschieben“ steht vorn und ist Standard
+      await expect(page.locator('.admin__word-views').getByRole('button')).toHaveText([
+        'Verschieben',
+        'Tabelle',
+      ]);
       await expect(btn(page, 'Verschieben')).toHaveAttribute('aria-pressed', 'true');
+      await expect(btn(page, 'Tabelle')).toHaveAttribute('aria-pressed', 'false');
       await expect(page.locator('.admin__table')).toBeHidden();
       await expect(page.locator('.admin__level')).toHaveCount(6);
       const words = page.locator('.admin__word');
