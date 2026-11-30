@@ -15,7 +15,9 @@ import { createAppHeader } from '../components/app-header';
 import { COMPANIONS, COMPANION_NAMES, avatarUrl } from '../components/avatar';
 import { createChoiceGroup, createChoiceTile, type ChoiceTile } from '../components/choice-tile';
 import { icon, roundButton } from '../components/icons';
+import { isDesk, isParentPath } from '../desk';
 import { getSync } from '../sync';
+import { createWordTable } from './admin-table';
 import { syncRow, syncSummary } from './admin-sync';
 import { FLOWERS, FLOWER_NAMES, FLOWER_STAGES, flowerUrl, type Flower } from '../data/flowers';
 import { BLOOM, PLANTED, canPlant, currentPlant } from '../garden';
@@ -60,6 +62,12 @@ const LEVELS: readonly (number | null)[] = [
   null,
   ...Array.from({ length: MAX_BOX + 1 }, (_, i) => i),
 ];
+
+/** B-123: Eintrag im Auswahlfeld der Tabelle, z. B. „Stufe 0 – noch üben“. */
+function levelOption(level: number | null): string {
+  const [title, hint] = levelLabel(level);
+  return hint ? `${title} – ${hint}` : title;
+}
 
 function levelLabel(level: number | null): [string, string] {
   if (level === null) return ['Neu', 'noch nicht dran'];
@@ -271,9 +279,19 @@ export function renderAdmin(store: Store): ViewHandle {
   let language: Language = store.getState().data.settings.language ?? 'en';
   let mode: Mode = store.getState().data.settings.mode ?? 'speak';
   let confirming = false;
-  /** B-90: offene Einzelseite; null = Übersicht mit den Karten. */
-  let section: Section | null = null;
+  // B-123: am PC (Maus) Seitenleiste statt Übersicht – immer ein Bereich offen, Wörter als Tabelle
+  const desk = isDesk();
+  // B-123: über /eltern auf einem neuen Gerät (nur das Kind ohne Namen) gleich zur Anmeldung
+  const fresh = () => {
+    const children = childrenOf(store.getState());
+    return children.length === 1 && children[0].name === null;
+  };
+  const firstSection: Section | null =
+    isParentPath(location.pathname) && fresh() ? 'geraet' : desk ? 'woerter' : null;
+  /** B-90: offene Einzelseite; null = Übersicht mit den Karten (nicht am PC). */
+  let section: Section | null = firstSection;
   const open = (next: Section | null) => {
+    if (desk && next === null) return;
     section = next;
     confirming = false;
     childAction = null;
@@ -287,7 +305,7 @@ export function renderAdmin(store: Store): ViewHandle {
   // Schlafseite
   const home = roundButton('Zurück', 'home', 'home-button admin__home');
   home.addEventListener('click', () => {
-    if (section) open(null);
+    if (section && !desk) open(null);
     else store.dispatch({ type: 'leave' });
   });
 
@@ -407,6 +425,7 @@ export function renderAdmin(store: Store): ViewHandle {
           render();
         });
         row.append(question, yes, no);
+        if (desk) queueMicrotask(() => yes.focus()); // B-123: Enter bestätigt, Esc bricht ab
         return row;
       }
       if (action?.kind === 'rename') {
@@ -757,7 +776,24 @@ export function renderAdmin(store: Store): ViewHandle {
     addForm,
   );
   const overviewPanel = el('div', 'admin__panel admin__overview');
-  overviewPanel.append(kidBar, cards);
+  overviewPanel.append(...(desk ? [] : [kidBar]), cards);
+  // B-123: Seitenleiste am PC – oben die Kinder, darunter die Bereiche
+  const nav = el('nav', 'admin__nav');
+  nav.setAttribute('aria-label', 'Bereiche');
+  const navButtons = new Map<Section, HTMLButtonElement>();
+  const navList = el('div', 'admin__nav-sections');
+  for (const [value, title, emoji] of SECTIONS) {
+    const button = el('button', 'admin__nav-button');
+    button.type = 'button';
+    button.dataset.section = value;
+    const navIcon = el('span', 'admin__nav-icon', emoji);
+    navIcon.setAttribute('aria-hidden', 'true');
+    button.append(navIcon, el('span', 'admin__nav-title', title));
+    button.addEventListener('click', () => open(value));
+    navButtons.set(value, button);
+    navList.append(button);
+  }
+  if (desk) nav.append(kidBar, navList);
   const panels: Record<Section, HTMLElement> = {
     woerter: el('div', 'admin__panel'),
     garten: el('div', 'admin__panel'),
@@ -776,13 +812,21 @@ export function renderAdmin(store: Store): ViewHandle {
   const render = () => {
     const { data } = store.getState();
     view.dataset.section = section ?? 'uebersicht';
-    // B-90: auf einer Unterseite Pfeil zurück zur Übersicht, in der Übersicht das Haus (hinaus)
-    const symbol = section ? 'back' : 'home';
+    // B-90: auf einer Unterseite Pfeil zurück zur Übersicht, in der Übersicht das Haus (hinaus);
+    // B-123: am PC immer das Haus (die Bereiche stehen in der Seitenleiste)
+    const symbol = section && !desk ? 'back' : 'home';
     if (home.querySelector('svg')?.dataset.icon !== symbol) home.replaceChildren(icon(symbol));
-    overviewPanel.hidden = section !== null;
+    overviewPanel.hidden = desk || section !== null;
+    if (desk) {
+      renderKidBar();
+      navButtons.forEach((button, value) => {
+        if (value === section) button.setAttribute('aria-current', 'page');
+        else button.removeAttribute('aria-current');
+      });
+    }
     for (const [value] of SECTIONS) panels[value].hidden = section !== value;
     sectionTitle.textContent = section ? SECTION_TITLE[section] : 'Elternbereich';
-    forChild.textContent = section ? (data.name ?? '') : '';
+    forChild.textContent = section ? (data.name ?? 'Ohne Namen') : '';
     forChild.hidden = section === null;
     if (section === null) {
       renderKidBar();
@@ -831,6 +875,7 @@ export function renderAdmin(store: Store): ViewHandle {
         render();
       });
       actions.replaceChildren(question, yes, no);
+      if (desk) queueMicrotask(() => yes.focus()); // B-123: Enter bestätigt, Esc bricht ab
     } else {
       const reset = textButton('Lernstand zurücksetzen');
       reset.disabled = Object.keys(progress[language]).length === 0; // nichts zurückzusetzen
@@ -855,6 +900,10 @@ export function renderAdmin(store: Store): ViewHandle {
       actions.replaceChildren(reset, toggle);
     }
 
+    if (desk) {
+      table?.render(language, mode);
+      return;
+    }
     const groups = wordsByLevel(progress, language);
     if (vocabulary(language).length === 0) {
       // B-84: ohne gewählte Aufnahmen erscheint die Sprache nicht auf der Startseite
@@ -933,16 +982,40 @@ export function renderAdmin(store: Store): ViewHandle {
     },
   });
 
-  languagesPanel.append(toolbar, levels);
+  // B-123: am PC die Tabelle statt der Zeilen zum Ziehen
+  const table = desk
+    ? createWordTable(
+        store,
+        LEVELS.map((level) => ({ level, label: levelOption(level) })),
+      )
+    : null;
+  languagesPanel.append(toolbar, table ? table.el : levels);
   panels.runde.append(roundSettings);
   panels.begleiter.append(companionSettings);
   panels.geraet.append(deviceSettings);
   panels.garten.append(seedsPanel);
   panels.kinder.append(childrenPanelBody);
   const body = el('div', 'admin__body');
-  body.append(overviewPanel, ...SECTIONS.map(([value]) => panels[value]));
+  if (desk) {
+    view.dataset.layout = 'desk';
+    const content = el('div', 'admin__content');
+    content.append(...SECTIONS.map(([value]) => panels[value]));
+    body.append(nav, content);
+  } else {
+    body.append(overviewPanel, ...SECTIONS.map(([value]) => panels[value]));
+  }
   view.append(createAppHeader({ start: headerStart, end: forChild }), body);
   render();
+
+  // B-123: Esc bricht Abfragen ab (Lernstand zurücksetzen, Kind löschen bzw. umbenennen)
+  view.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    if (!confirming && childAction === null) return;
+    event.preventDefault();
+    confirming = false;
+    childAction = null;
+    render();
+  });
 
   const unsubscribe = store.subscribe((state, previous) => {
     if (state.view !== 'admin') return;
