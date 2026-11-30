@@ -1181,3 +1181,78 @@
     font-size: 16px;
   }
 }
+
+/* B-122: Zeile „Sichern“ (Seite Gerät) – Eingabe und Buttons nebeneinander, breiter als die
+   feste Spalte der übrigen Einstellungen */
+.admin__setting--sync {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.admin__setting--sync .admin__hint {
+  overflow-wrap: anywhere;
+}
+
+.admin__sync {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+
+.admin__sync-form {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.admin__sync-form[hidden] {
+  display: none;
+}
+
+.admin__sync-input {
+  width: 340px;
+}
+
+.admin__sync-code {
+  width: 180px;
+  letter-spacing: 0.1em;
+}
+
+.admin__sync .text-button {
+  padding: 0 20px;
+  font-size: 20px;
+}
+
+.admin__sync-message {
+  min-height: 1.3em;
+  text-align: right;
+}
+
+@media (max-height: 500px) {
+  .admin__sync-input {
+    width: 240px;
+    height: 44px;
+    font-size: 17px;
+  }
+
+  .admin__sync-code {
+    width: 120px;
+  }
+
+  .admin__sync .text-button {
+    min-height: 44px;
+    height: 44px;
+    padding: 0 12px;
+    font-size: 16px;
+  }
+
+  .admin__sync-form {
+    gap: 8px;
+  }
+
+  .admin__sync-message {
+    font-size: 14px;
+  }
+}

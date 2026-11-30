@@ -3,6 +3,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { CHILD_ID } from './fixtures';
 import { fakeMedia, vocabularyIds } from './helpers';
+import { EMAIL, fakeNeon, signedIn } from './neon';
 
 /** B-97: gespeicherter Stand mit allen Kindern. */
 export const KEY = 'mimi-mots:v2';
@@ -259,6 +260,28 @@ export const VIEWS: { name: string; seed?: Seed; open: (page: Page) => Promise<v
   { name: 'elternbereich-begleiter', seed: {}, open: adminSectionView('Begleiter') },
   { name: 'elternbereich-geraet', seed: {}, open: adminSectionView('Gerät') },
   { name: 'elternbereich-kinder', seed: {}, open: adminSectionView('Kinder') },
+  // B-122: Sichern – Code eingeben bzw. angemeldet (Neon als Attrappe)
+  {
+    name: 'elternbereich-geraet-code',
+    seed: {},
+    open: async (page) => {
+      await fakeNeon(page);
+      await adminSectionView('Gerät')(page);
+      await page.getByRole('textbox', { name: 'Mail-Adresse' }).fill(EMAIL);
+      await btn(page, 'Code schicken').click();
+      await expect(page.getByRole('textbox', { name: 'Code aus der Mail' })).toBeVisible();
+    },
+  },
+  {
+    name: 'elternbereich-geraet-angemeldet',
+    seed: {},
+    open: async (page) => {
+      await fakeNeon(page);
+      await signedIn(page);
+      await adminSectionView('Gerät')(page);
+      await expect(page.locator('.admin__sync-message')).toHaveText(/^Gesichert/);
+    },
+  },
 ];
 
 /** Kein Scrollen, kein sichtbares Element über den Rand (Rundungen auf halbe Pixel). */

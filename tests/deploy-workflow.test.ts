@@ -38,7 +38,7 @@ describe('wrangler.jsonc', () => {
     expect(wrangler).toMatch(/"name": "mimimots"/);
     expect(wrangler).toMatch(/"directory": "\.\/dist"/);
     expect(wrangler).toMatch(/"command": "npm run build"/);
-    expect(wrangler).toMatch(/"previews": \{\}/); // Pflicht für `wrangler preview`
+    expect(wrangler).toMatch(/"previews": \{/); // Pflicht für `wrangler preview` (B-122: mit vars)
     // keine workers.dev-Adressen (2026-11-29): nur bytekaska.de, auch für Vorschauen
     expect(wrangler).toMatch(/"workers_dev": false/);
     expect(wrangler).toMatch(/"preview_urls": false/);

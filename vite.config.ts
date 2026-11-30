@@ -2,12 +2,15 @@ import { defineConfig, type Plugin } from 'vite';
 import { formatBuildDate, resolveBranch, resolveCommit, resolveStage } from './tools/build-info';
 import { choose, defaultFiles, readState } from './tools/stimmwahl-store';
 import { VitePWA } from 'vite-plugin-pwa';
+import { neonProxy } from './tools/neon';
 import pkg from './package.json';
 
 // Cloudflare Workers liefert die App unter der Wurzel der eigenen Domain aus (mimimots.bytekaska.de,
 // Vorschauen <branch>.mimimots.bytekaska.de). Bis 0.6.0 lag sie auf GitHub Pages unter /mimi_mots/.
 export const BASE = '/';
 const BRANCH = resolveBranch();
+const DEV_PORT = Number(process.env.DEV_PORT ?? 5181);
+const PREVIEW_PORT = Number(process.env.PREVIEW_PORT ?? 4181);
 
 /**
  * Stimmwahl (B-78), nur im Dev-Server: GET liefert die gespeicherte Auswahl, POST übernimmt einen
@@ -57,8 +60,9 @@ export default defineConfig({
   // eigene Ports statt der Vite-Standards, damit sich Projekte auf dem Rechner nicht in die Quere
   // kommen; belegt → Fehler statt stillem Ausweichen. B-92: je Worktree per DEV_PORT bzw.
   // PREVIEW_PORT änderbar, damit parallel arbeitende Agenten sich nicht stören.
-  server: { port: Number(process.env.DEV_PORT ?? 5181), strictPort: true },
-  preview: { port: Number(process.env.PREVIEW_PORT ?? 4181), strictPort: true },
+  // B-122: /api wie im Worker an Neon weiterleiten (Anmeldung und Datenbank)
+  server: { port: DEV_PORT, strictPort: true, proxy: neonProxy(DEV_PORT) },
+  preview: { port: PREVIEW_PORT, strictPort: true, proxy: neonProxy(PREVIEW_PORT) },
   plugins: [
     stimmwahl(),
     // Service Worker (B-51): alle Dateien vorab speichern, damit die App offline läuft.
@@ -72,6 +76,7 @@ export default defineConfig({
         globPatterns: ['**/*.{html,js,css,woff2,svg,png,webp,mp3,webmanifest}'],
         cleanupOutdatedCaches: true,
         navigateFallback: 'index.html',
+        navigateFallbackDenylist: [/^\/api\//], // B-122: Anmeldung und Datenbank nie aus dem Cache
       },
     }),
   ],

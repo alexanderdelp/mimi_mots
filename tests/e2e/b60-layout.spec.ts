@@ -35,6 +35,8 @@ test.describe('B-60 Layout-Prüfung', () => {
     'elternbereich-begleiter',
     'elternbereich-geraet',
     'elternbereich-kinder',
+    'elternbereich-geraet-code', // B-122
+    'elternbereich-geraet-angemeldet', // B-122
   ]) {
     test(`AT-60.3: Screenshot ${name}`, { tag: '@layout' }, async ({ page }) => {
       const view = VIEWS.find((v) => v.name === name)!;
