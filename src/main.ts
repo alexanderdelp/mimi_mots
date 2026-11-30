@@ -14,6 +14,7 @@ import './styles/seed.css';
 import './styles/garden.css';
 import { COMPANION_NAMES, cartwheelAvatarUrl } from './components/avatar';
 import { icon } from './components/icons';
+import { DESK_QUERY, isParentPath } from './desk';
 import { BUILD, stageBadge } from './env';
 import { registerServiceWorker } from './offline';
 import { load, persistOnChange } from './storage';
@@ -104,9 +105,13 @@ function start(app: HTMLElement) {
     current = VIEWS[name](store);
     viewRoot.replaceChildren(current.el);
   };
-  const showOverlay = (portrait: boolean) => {
-    overlay.hidden = !portrait;
-    viewRoot.inert = portrait;
+  // B-123: am PC kein Hochformat-Hinweis im Elternbereich (schmales Fenster ist dort kein Problem)
+  const deskQuery = window.matchMedia(DESK_QUERY);
+  const showOverlay = () => {
+    const { portrait, view } = store.getState();
+    const shown = portrait && !(deskQuery.matches && view === 'admin');
+    overlay.hidden = !shown;
+    viewRoot.inert = shown;
   };
 
   persistOnChange(store, stored);
@@ -114,7 +119,11 @@ function start(app: HTMLElement) {
   setSync(startSync(store, createApi()));
   store.subscribe((state, previous) => {
     if (state.view !== previous.view) showView(state.view);
-    if (state.portrait !== previous.portrait) showOverlay(state.portrait);
+    if (state.portrait !== previous.portrait || state.view !== previous.view) showOverlay();
+    // B-123: Elternbereich über /eltern verlassen → wieder die normale Adresse
+    if (previous.view === 'admin' && state.view !== 'admin' && isParentPath(location.pathname)) {
+      history.replaceState(null, '', '/');
+    }
   });
   portraitQuery.addEventListener('change', (e) =>
     store.dispatch({ type: 'orientation', portrait: e.matches }),
@@ -124,8 +133,10 @@ function start(app: HTMLElement) {
     if (document.visibilityState === 'visible') store.dispatch({ type: 'day' });
   });
 
+  // B-123: /eltern öffnet den Elternbereich direkt (ohne langes Halten)
+  if (isParentPath(location.pathname)) store.dispatch({ type: 'admin' });
   showView(store.getState().view);
-  showOverlay(store.getState().portrait);
+  showOverlay();
 }
 
 const app = document.querySelector<HTMLDivElement>('#app');

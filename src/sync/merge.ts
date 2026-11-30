@@ -262,6 +262,18 @@ export interface Applied {
   changed: boolean;
 }
 
+/** Kind ohne Namen, ohne Lernstand und ohne Garten (frisch angelegt, noch nie gespielt). */
+function blank(child: Child): boolean {
+  const empty = (progress: Progress) =>
+    Object.values(progress).every((e) => Object.keys(e).length === 0);
+  return (
+    child.name === null &&
+    empty(child.progress) &&
+    empty(child.listenProgress) &&
+    child.garden.plants.length === 0
+  );
+}
+
 /**
  * Übernimmt den Stand aus der Datenbank. Je Zeile gewinnt die neuere Änderung: steht im
  * Postausgang eine neuere vom Gerät, bleibt die lokale (und geht beim Hochladen hoch); sonst gilt
@@ -347,6 +359,13 @@ export function applyPull(children: readonly Child[], outbox: Outbox, pull: Pull
     const progress: Progress = { ...child[field], [row.language]: next };
     list[index] = { ...child, [field]: progress };
     changed = true;
+  }
+
+  // B-123: Neues Gerät – das leere Kind ohne Namen (noch nie gespielt) fällt weg, sobald Kinder
+  // aus der Datenbank da sind. Es wurde nie hochgeladen, es geht also nichts verloren.
+  if (changed && list.some((c) => c.name !== null)) {
+    const kept = list.filter((c) => !blank(c));
+    if (kept.length > 0 && kept.length < list.length) list = kept;
   }
 
   return {
