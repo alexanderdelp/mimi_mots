@@ -1514,12 +1514,25 @@
   height: 32px;
 }
 
-/* B-123: Umschalter Tabelle / Verschieben; „Verschieben“ wie am iPad, aber ohne Einpassen
-   (am PC darf der Inhalt scrollen) */
+/* B-123: Umschalter Verschieben / Tabelle; „Verschieben“ wie am iPad, aber ohne Einpassen
+   (am PC darf der Inhalt scrollen). Eigene Zeile rechts, damit er nicht neben „Lernstand
+   zurücksetzen“ bzw. der Abfrage steht und die Leiste beim Zurücksetzen nicht umbricht. */
 .admin__word-views {
   display: flex;
+  flex-basis: 100%;
+  justify-content: flex-end;
   gap: 8px;
-  margin-left: auto;
+}
+
+/* B-124: Abfrage „Wirklich zurücksetzen?“ am PC so hoch wie die Leiste ohne Abfrage (nichts
+   springt), Ja und Abbrechen gleich hinter der Frage */
+.view--admin[data-layout='desk'] .admin__toolbar[data-confirming='true'] .admin__actions {
+  flex: none;
+  min-height: 56px;
+}
+
+.view--admin[data-layout='desk'] .admin__toolbar[data-confirming='true'] .admin__question {
+  margin-right: 8px;
 }
 
 .admin__word-view[aria-pressed='true'] {
@@ -1628,11 +1641,24 @@
   flex: none;
 }
 
+/* Blume, Stufe, Fortschritt gelten für die markierte Blume: eingerückt unter „Blumen“, mit
+   einem lila Strich davor */
+.admin__setting--sub .admin__label {
+  margin-left: 12px;
+  padding-left: 20px;
+  box-shadow: inset 4px 0 0 var(--lila-200);
+}
+
 /* iPhone: eine Reihe, die bei vielen Blumen seitlich wischt (Ausnahme nur im Elternbereich,
    sonst passt die Seite nicht auf 393 px Höhe) */
 @media (max-height: 500px) {
   .admin__setting--plants {
     grid-template-columns: 120px minmax(0, 1fr);
+  }
+
+  .admin__setting--sub .admin__label {
+    margin-left: 4px;
+    padding-left: 12px;
   }
 
   .admin__plants,

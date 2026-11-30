@@ -666,17 +666,27 @@ export function renderAdmin(store: Store): ViewHandle {
   seedsPanel.append(
     settingRow('Samen', 'Markiert = steht zur Wahl. Keiner markiert = kein Garten.', seeds),
     plantsRow,
-    settingRow('Blume', 'Gilt für die markierte Blume. Ganz links = entfernen.', currentFlower.el),
-    settingRow(
-      'Stufe',
-      'Blüht die letzte, kommt nach der nächsten Runde ein neuer Samen.',
-      currentStage.el,
-    ),
-    settingRow(
-      'Fortschritt',
-      'Runden bis zur nächsten Stufe – nur für die zuletzt gepflanzte.',
-      currentRounds.el,
-    ),
+    // eingerückt: gelten für die unter „Blumen“ markierte Blume
+    ...[
+      settingRow(
+        'Blume',
+        'Gilt für die markierte Blume. Ganz links = entfernen.',
+        currentFlower.el,
+      ),
+      settingRow(
+        'Stufe',
+        'Blüht die letzte, kommt nach der nächsten Runde ein neuer Samen.',
+        currentStage.el,
+      ),
+      settingRow(
+        'Fortschritt',
+        'Runden bis zur nächsten Stufe – nur für die zuletzt gepflanzte.',
+        currentRounds.el,
+      ),
+    ].map((row) => {
+      row.classList.add('admin__setting--sub');
+      return row;
+    }),
   );
 
   // B-90: „Sonstiges“ aufgeteilt in Runde, Begleiter und Gerät
