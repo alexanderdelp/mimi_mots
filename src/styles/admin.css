@@ -1539,3 +1539,109 @@
 .view--admin[data-layout='desk'] .admin__word {
   cursor: grab;
 }
+
+/* B-124: alle Blumen des Gartens – Kacheln mit dem Bild in ihrer Stufe, markierte lila gerahmt;
+   bei vielen Blumen kleiner (mind. 44 px wie die Wort-Buttons), damit die Seite nicht scrollt */
+.admin__setting--plants {
+  grid-template-columns: 180px minmax(0, 1fr);
+}
+
+.admin__plants-control {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.admin__plants {
+  --plant: 88px;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.admin__plants[data-count='7'],
+.admin__plants[data-count='8'],
+.admin__plants[data-count='9'],
+.admin__plants[data-count='10'] {
+  --plant: 64px;
+}
+
+.admin__plants:not(
+  [data-count='0'],
+  [data-count='1'],
+  [data-count='2'],
+  [data-count='3'],
+  [data-count='4'],
+  [data-count='5'],
+  [data-count='6'],
+  [data-count='7'],
+  [data-count='8'],
+  [data-count='9'],
+  [data-count='10']
+) {
+  --plant: 44px;
+  gap: 6px;
+}
+
+.admin__plant,
+.admin__add-plant {
+  flex: none;
+  width: var(--plant);
+  height: var(--plant);
+  border-radius: calc(var(--plant) * 0.25);
+  background: var(--white);
+  box-shadow: inset 0 0 0 2px var(--grau-700);
+}
+
+.admin__plant {
+  display: grid;
+  place-items: center;
+  padding: 4px;
+}
+
+.admin__plant img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.admin__plant[aria-pressed='true'] {
+  background: var(--lila-100);
+  box-shadow: inset 0 0 0 5px var(--lila-700);
+}
+
+.admin__add-plant {
+  color: var(--lila-700);
+  font-size: calc(var(--plant) * 0.45);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.admin__plant:disabled,
+.admin__add-plant:disabled {
+  opacity: 0.45;
+}
+
+.admin__plants-control .text-button {
+  flex: none;
+}
+
+/* iPhone: eine Reihe, die bei vielen Blumen seitlich wischt (Ausnahme nur im Elternbereich,
+   sonst passt die Seite nicht auf 393 px Höhe) */
+@media (max-height: 500px) {
+  .admin__setting--plants {
+    grid-template-columns: 120px minmax(0, 1fr);
+  }
+
+  .admin__plants,
+  .admin__plants:not([data-count='0']) {
+    --plant: 44px;
+    flex-wrap: nowrap;
+    gap: 6px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+}

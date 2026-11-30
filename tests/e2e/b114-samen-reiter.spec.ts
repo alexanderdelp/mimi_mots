@@ -96,7 +96,8 @@ test.describe('B-114 Reiter „Samen“', () => {
     await expect(page.locator('.admin__for')).toHaveText('Lina');
     await expect(page.locator('.admin__garden .admin__title')).toHaveText([
       'Samen',
-      'Aktueller Samen',
+      'Blumen', // B-124
+      'Blume', // B-124: vorher „Aktueller Samen“
       'Stufe',
       'Fortschritt',
     ]);
@@ -108,27 +109,24 @@ test.describe('B-114 Reiter „Samen“', () => {
   }) => {
     await prepareGarden(page, { plants: [], rounds: 0, need: 3 });
     await openSeeds(page);
-    await expect(slider(page, 'Aktueller Samen')).toHaveValue('0');
-    await expect(slider(page, 'Aktueller Samen')).toHaveAttribute('aria-valuetext', 'kein Samen');
+    await expect(slider(page, 'Blume')).toHaveValue('0');
+    await expect(slider(page, 'Blume')).toHaveAttribute('aria-valuetext', 'keine Blume');
     await expect(slider(page, 'Stufe')).toBeDisabled();
     await expect(slider(page, 'Fortschritt')).toBeDisabled();
 
-    await setSlider(page, 'Aktueller Samen', 2); // Pfingstrose
-    await expect(value(page, 'Aktueller Samen').locator('img')).toHaveAttribute(
-      'src',
-      /peony_seed\.webp$/,
-    );
+    await setSlider(page, 'Blume', 2); // Pfingstrose
+    await expect(value(page, 'Blume').locator('img')).toHaveAttribute('src', /peony_seed\.webp$/);
     let garden = (await stored(page)).garden as Garden;
     expect(garden.plants).toEqual([plant('peony', 1)]);
     expect(garden.rounds).toBe(0);
     await expect(slider(page, 'Stufe')).toBeEnabled();
     await expect(slider(page, 'Stufe')).toHaveValue('1');
 
-    await setSlider(page, 'Aktueller Samen', 3); // tauschen
+    await setSlider(page, 'Blume', 3); // tauschen
     garden = (await stored(page)).garden as Garden;
     expect(garden.plants.at(-1)).toEqual(plant('clematis', 1));
 
-    await setSlider(page, 'Aktueller Samen', 0); // entfernen
+    await setSlider(page, 'Blume', 0); // entfernen
     garden = (await stored(page)).garden as Garden;
     expect(garden.plants).toEqual([]);
     await expect(slider(page, 'Stufe')).toBeDisabled();
@@ -139,7 +137,7 @@ test.describe('B-114 Reiter „Samen“', () => {
   }) => {
     await prepareGarden(page, { plants: [plant('peony', 1)], rounds: 1, need: 4 });
     await openSeeds(page);
-    await expect(slider(page, 'Aktueller Samen')).toHaveValue('2');
+    await expect(slider(page, 'Blume')).toHaveValue('2');
     await setSlider(page, 'Stufe', 3);
     await expect(value(page, 'Stufe').locator('img')).toHaveAttribute('src', /peony_plant\.webp$/);
     await expect(slider(page, 'Stufe')).toHaveAttribute('aria-valuetext', 'Pflanze');
@@ -191,11 +189,11 @@ test.describe('B-114 Reiter „Samen“', () => {
 
     await hold(page, '.app-header__icon');
     await openSection(page, 'Garten');
-    for (const name of ['Aktueller Samen', 'Stufe', 'Fortschritt']) {
+    for (const name of ['Blume', 'Stufe', 'Fortschritt']) {
       await expect(slider(page, name)).toBeDisabled();
     }
     await btn(page, 'Sonnenblume').click();
-    await expect(slider(page, 'Aktueller Samen')).toBeEnabled();
+    await expect(slider(page, 'Blume')).toBeEnabled();
     await btn(page, 'Zurück').click(); // B-90: zur Übersicht
     await btn(page, 'Zurück').click();
     await expect(btn(page, 'Mein Garten')).toBeVisible();
@@ -210,7 +208,7 @@ test.describe('B-114 Reiter „Samen“', () => {
       await prepareGarden(page, { plants: [plant('sunflower', 3)], rounds: 2, need: 5 });
       await openSeeds(page);
       const columns = new Set<string>();
-      for (const name of ['Aktueller Samen', 'Stufe', 'Fortschritt']) {
+      for (const name of ['Blume', 'Stufe', 'Fortschritt']) {
         const b = (await slider(page, name).boundingBox())!;
         expect(b.height, name).toBeGreaterThanOrEqual(44);
         const s = (await page

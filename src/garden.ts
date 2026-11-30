@@ -100,6 +100,46 @@ export function setCurrentRounds(garden: Garden, rounds: number): Garden {
   return { ...garden, rounds };
 }
 
+/** B-124: höchstens so viele Blumen lassen sich im Elternbereich hinzufügen (Platz im Garten). */
+export const MAX_PLANTS = 40;
+
+const validIndex = (garden: Garden, index: number) =>
+  Number.isInteger(index) && index >= 0 && index < garden.plants.length;
+
+/** B-124 (Elternbereich): Sorte einer beliebigen Blume ändern. */
+export function setPlantFlower(garden: Garden, index: number, flower: Flower): Garden {
+  if (!validIndex(garden, index) || !FLOWERS.includes(flower)) return garden;
+  if (garden.plants[index].flower === flower) return garden;
+  return { ...garden, plants: garden.plants.map((p, i) => (i === index ? { ...p, flower } : p)) };
+}
+
+/** B-124: Stufe einer beliebigen Blume (eingepflanzt bis Blüte); für die letzte wie B-114. */
+export function setPlantStage(garden: Garden, index: number, stage: number): Garden {
+  if (!validIndex(garden, index)) return garden;
+  if (index === garden.plants.length - 1) return setCurrentStage(garden, stage);
+  if (!Number.isInteger(stage) || stage < PLANTED || stage > BLOOM) return garden;
+  if (garden.plants[index].stage === stage) return garden;
+  return { ...garden, plants: garden.plants.map((p, i) => (i === index ? { ...p, stage } : p)) };
+}
+
+/** B-124: blühende Blume hinzufügen. Wächst gerade eine, kommt die neue davor – die wachsende
+ *  bleibt die letzte und wächst weiter. */
+export function addPlant(garden: Garden, flower: Flower): Garden {
+  if (!FLOWERS.includes(flower) || garden.plants.length >= MAX_PLANTS) return garden;
+  const bloom: Plant = { flower, stage: BLOOM };
+  if (canPlant(garden)) return { ...garden, plants: [...garden.plants, bloom] };
+  const plants = [...garden.plants];
+  plants.splice(plants.length - 1, 0, bloom);
+  return { ...garden, plants };
+}
+
+/** B-124: eine Blume entfernen; die letzte wie B-114 (Fortschritt beginnt neu). */
+export function removePlant(garden: Garden, index: number): Garden {
+  if (!validIndex(garden, index)) return garden;
+  if (index === garden.plants.length - 1) return setCurrentFlower(garden, null, '');
+  return { ...garden, plants: garden.plants.filter((_, i) => i !== index) };
+}
+
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 

@@ -10,6 +10,10 @@ import {
   setCurrentFlower,
   setCurrentRounds,
   setCurrentStage,
+  addPlant,
+  removePlant,
+  setPlantFlower,
+  setPlantStage,
   type Garden,
   type Harvest,
 } from './garden';
@@ -77,6 +81,11 @@ export type AppEvent =
   | { type: 'gardenFlower'; flower: Flower | null; at: string }
   | { type: 'gardenStage'; stage: number }
   | { type: 'gardenRounds'; rounds: number }
+  // B-124: beliebige Blume des Gartens ändern, hinzufügen, entfernen (Elternbereich)
+  | { type: 'gardenPlantFlower'; index: number; flower: Flower }
+  | { type: 'gardenPlantStage'; index: number; stage: number }
+  | { type: 'gardenAdd'; flower: Flower }
+  | { type: 'gardenRemove'; index: number }
   | { type: 'toggleBrake' } // Elternbereich: Bremse für neue Wörter an/aus (B-82)
   | { type: 'roundMin'; minutes: number } // Elternbereich: Dauer einer Runde (B-93)
   | { type: 'day' } // App wieder sichtbar: an einem neuen Tag wachen alle auf (B-65)
@@ -506,6 +515,14 @@ function step(state: AppState, event: AppEvent, today: string): AppState {
     }
     if (event.type === 'gardenStage')
       return change(setCurrentStage(state.data.garden, event.stage));
+    if (event.type === 'gardenPlantFlower') {
+      return change(setPlantFlower(state.data.garden, event.index, event.flower));
+    }
+    if (event.type === 'gardenPlantStage') {
+      return change(setPlantStage(state.data.garden, event.index, event.stage));
+    }
+    if (event.type === 'gardenAdd') return change(addPlant(state.data.garden, event.flower));
+    if (event.type === 'gardenRemove') return change(removePlant(state.data.garden, event.index));
     if (event.type === 'gardenRounds') {
       return change(setCurrentRounds(state.data.garden, event.rounds));
     }
