@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Flower } from '../src/data/flowers';
 import { hasVocabulary } from '../src/data/vocabulary';
 import { LANGUAGES, childDefaults, type ChildData } from '../src/storage';
 import { vocabularyIds } from '../src/data/vocabulary';
@@ -1116,13 +1117,19 @@ describe('Samen freigeben (B-109)', () => {
     data,
     round: null,
   });
-  const toggle = (state: AppState, flower: 'sunflower' | 'peony' | 'clematis') =>
+  const toggle = (state: AppState, flower: Flower) =>
     reduce(state, { type: 'toggleFlower', flower });
 
   it('AT-109.2: schaltet im Elternbereich aus und wieder an, Reihenfolge bleibt', () => {
     const off = toggle(at('admin'), 'peony');
-    expect(off.data.enabledFlowers).toEqual(['sunflower', 'clematis']);
-    expect(toggle(off, 'peony').data.enabledFlowers).toEqual(['sunflower', 'peony', 'clematis']);
+    expect(off.data.enabledFlowers).toEqual(['sunflower', 'clematis', 'poinsettia', 'snowstar']);
+    expect(toggle(off, 'peony').data.enabledFlowers).toEqual([
+      'sunflower',
+      'peony',
+      'clematis',
+      'poinsettia',
+      'snowstar',
+    ]);
   });
 
   it('AT-114.5: auch der letzte lässt sich ausschalten (Garten aus)', () => {

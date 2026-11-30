@@ -357,7 +357,7 @@
   height: 88px;
 }
 
-/* B-109: Samen – drei gleich breite Kacheln mit dem Samenbild */
+/* B-109: Samen – gleich breite Kacheln mit dem Samenbild (seit B-126 fünf) */
 .admin__seeds {
   display: flex;
   gap: 16px;
@@ -1553,6 +1553,21 @@
   cursor: grab;
 }
 
+/* B-126: fünf Samen – Zeile wie „Blumen“ (schmale Beschriftung, Kacheln in der übrigen Breite,
+   rechtsbündig wie die Regler darunter) */
+.admin__setting--seeds {
+  grid-template-columns: 180px minmax(0, 1fr);
+}
+
+.admin__setting--seeds .admin__seeds {
+  justify-content: flex-end;
+}
+
+.admin__setting--seeds .admin__flower {
+  flex: 0 1 112px;
+  min-width: 88px;
+}
+
 /* B-124: alle Blumen des Gartens – Kacheln mit dem Bild in ihrer Stufe, markierte lila gerahmt;
    bei vielen Blumen kleiner (mind. 44 px wie die Wort-Buttons), damit die Seite nicht scrollt */
 .admin__setting--plants {
@@ -1654,6 +1669,15 @@
 @media (max-height: 500px) {
   .admin__setting--plants {
     grid-template-columns: 120px minmax(0, 1fr);
+  }
+
+  .admin__setting--seeds {
+    grid-template-columns: 120px minmax(0, 1fr);
+  }
+
+  .admin__setting--seeds .admin__flower {
+    flex: 0 1 72px;
+    min-width: 44px;
   }
 
   .admin__setting--sub .admin__label {

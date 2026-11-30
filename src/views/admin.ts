@@ -662,9 +662,16 @@ export function renderAdmin(store: Store): ViewHandle {
     plantsControl,
   );
   plantsRow.classList.add('admin__setting--plants');
+  // B-126: fünf Samen – die Kacheln brauchen die Breite der Zeile wie „Blumen“
+  const seedsRow = settingRow(
+    'Samen',
+    'Markiert = steht zur Wahl. Keiner markiert = kein Garten.',
+    seeds,
+  );
+  seedsRow.classList.add('admin__setting--seeds');
   const seedsPanel = el('div', 'admin__other admin__garden');
   seedsPanel.append(
-    settingRow('Samen', 'Markiert = steht zur Wahl. Keiner markiert = kein Garten.', seeds),
+    seedsRow,
     plantsRow,
     // eingerückt: gelten für die unter „Blumen“ markierte Blume
     ...[

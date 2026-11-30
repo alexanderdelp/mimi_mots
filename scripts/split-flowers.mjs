@@ -1,4 +1,4 @@
-// B-109: Zerschneidet das Sprite der Blumen (assets/blumen.png, 3 Blumen × 6 Bilder: Samen,
+// B-109: Zerschneidet das Sprite der Blumen (assets/blumen.png, seit B-126 5 Blumen × 6 Bilder: Samen,
 // eingepflanzt, Keimling, Pflanze, Knospe, Blüte) in einzelne transparente WebP-Bilder unter
 // public/flowers/. Der weiße Hintergrund wird per Flutfüllung vom Rand entfernt – Weiß im
 // Inneren (Glanzlichter, Punkte) bleibt. Die Wachstumsstufen bekommen dieselbe Leinwand, unten
@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import sharp from 'sharp';
 
-export const FLOWERS = ['sunflower', 'peony', 'clematis'];
+export const FLOWERS = ['sunflower', 'peony', 'clematis', 'poinsettia', 'snowstar'];
 export const STAGES = ['seed', 'planted', 'sprout', 'plant', 'bud', 'bloom'];
 const SIZE = 240; // längste Seite in px (Anzeige bis ~120 px, doppelte Dichte)
 const WHITE = 236; // ab hier gilt ein Pixel am Rand als Hintergrund

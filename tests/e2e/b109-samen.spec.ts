@@ -4,7 +4,9 @@ import sharp from 'sharp';
 import { expect, test, type Page } from './fixtures';
 import { btn, hold, openSection, prepare, settle, stored } from './views';
 
-const NAMES = ['Sonnenblume', 'Pfingstrose', 'Stern-Clematis'];
+// B-126: dazu Weihnachtsstern und Schneestern
+const NAMES = ['Sonnenblume', 'Pfingstrose', 'Stern-Clematis', 'Weihnachtsstern', 'Schneestern'];
+const FLOWERS = ['sunflower', 'peony', 'clematis', 'poinsettia', 'snowstar'];
 
 async function openOther(page: Page) {
   await page.goto('./');
@@ -14,7 +16,9 @@ async function openOther(page: Page) {
 }
 
 test.describe('B-109 Samen', () => {
-  test('AT-109.1: Zeile „Samen“ mit drei Kacheln, anfangs alle markiert', async ({ page }) => {
+  test('AT-109.1: Zeile „Samen“ mit einer Kachel je Samen (seit B-126 fünf), anfangs alle markiert', async ({
+    page,
+  }) => {
     await prepare(page, {});
     await openOther(page);
     await expect(page.locator('.admin__title', { hasText: /^Samen$/ })).toBeVisible();
@@ -41,9 +45,15 @@ test.describe('B-109 Samen', () => {
     await openOther(page);
     await btn(page, 'Pfingstrose').click();
     await expect(btn(page, 'Pfingstrose')).toHaveAttribute('aria-pressed', 'false');
-    expect((await stored(page)).enabledFlowers).toEqual(['sunflower', 'clematis']);
+    expect((await stored(page)).enabledFlowers).toEqual([
+      'sunflower',
+      'clematis',
+      'poinsettia',
+      'snowstar',
+    ]);
 
-    await btn(page, 'Sonnenblume').click();
+    for (const name of ['Sonnenblume', 'Weihnachtsstern', 'Schneestern'])
+      await btn(page, name).click();
     expect((await stored(page)).enabledFlowers).toEqual(['clematis']);
     await btn(page, 'Stern-Clematis').click(); // B-114: auch der letzte → Garten aus
     await expect(btn(page, 'Stern-Clematis')).toHaveAttribute('aria-pressed', 'false');
@@ -59,9 +69,9 @@ test.describe('B-109 Samen', () => {
     expect((await stored(page)).enabledFlowers).toEqual(['peony', 'clematis']);
   });
 
-  test('AT-109.4: 18 transparente Bilder gleicher Größe, das Sprite nicht im Build', async () => {
+  test('AT-109.4: 30 transparente Bilder gleicher Größe (seit B-126), das Sprite nicht im Build', async () => {
     const files = readdirSync('public/flowers').sort();
-    const flowers = ['clematis', 'peony', 'sunflower'];
+    const flowers = [...FLOWERS].sort();
     const stages = ['bloom', 'bud', 'plant', 'planted', 'seed', 'sprout'];
     expect(files).toEqual(flowers.flatMap((f) => stages.map((s) => `${f}_${s}.webp`)));
     const sizes = new Set<string>();
@@ -88,7 +98,7 @@ test.describe('B-109 Samen', () => {
 
 test.describe('B-110 Samen mittig', () => {
   test('AT-110.1: das Samenbild ist auf der Kachel waagrecht und senkrecht mittig', async () => {
-    for (const flower of ['sunflower', 'peony', 'clematis']) {
+    for (const flower of FLOWERS) {
       const { data, info } = await sharp(`public/flowers/${flower}_seed.webp`)
         .ensureAlpha()
         .raw()

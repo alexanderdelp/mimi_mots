@@ -2,7 +2,8 @@
 // Im Elternbereich wird eingestellt, welche Samen zur Verfügung stehen; wo die Blumen in der App
 // erscheinen (das Kind wählt), kommt später.
 
-export const FLOWERS = ['sunflower', 'peony', 'clematis'] as const;
+// B-126: Weihnachtsstern (rot) und Schneestern (weiß) dazu
+export const FLOWERS = ['sunflower', 'peony', 'clematis', 'poinsettia', 'snowstar'] as const;
 export type Flower = (typeof FLOWERS)[number];
 
 /** Wachstum: Samen, eingepflanzt, Keimling, Pflanze, Knospe, Blüte. */
@@ -14,6 +15,8 @@ export const FLOWER_NAMES: Record<Flower, string> = {
   sunflower: 'Sonnenblume',
   peony: 'Pfingstrose',
   clematis: 'Stern-Clematis',
+  poinsettia: 'Weihnachtsstern',
+  snowstar: 'Schneestern',
 };
 
 export function flowerUrl(flower: Flower, stage: FlowerStage): string {

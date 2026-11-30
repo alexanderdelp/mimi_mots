@@ -37,15 +37,21 @@
   text-align: center;
 }
 
+/* B-126: bis zu fünf Samen – höchstens drei je Reihe, die übrigen mittig darunter */
 .seed__tiles {
+  --tile: clamp(120px, 20dvh, 180px);
+  --gap: clamp(16px, 2.5dvw, 28px);
   display: flex;
-  gap: clamp(16px, 2.5dvw, 28px);
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--gap);
+  max-width: calc(3 * var(--tile) + 2 * var(--gap));
 }
 
 /* Samen-Kacheln: alle gleich groß, gleich gestaltet – keine Auswahl ist besser als die andere */
 .seed__tile {
-  width: clamp(120px, 20dvh, 180px);
-  height: clamp(120px, 20dvh, 180px);
+  width: var(--tile);
+  height: var(--tile);
   padding: 16px;
   border: var(--border-default);
   border-radius: var(--radius-l);
@@ -86,12 +92,11 @@
   }
 
   .seed__tiles {
-    gap: 12px;
+    --tile: 88px;
+    --gap: 12px;
   }
 
   .seed__tile {
-    width: 88px;
-    height: 88px;
     padding: 8px;
   }
 

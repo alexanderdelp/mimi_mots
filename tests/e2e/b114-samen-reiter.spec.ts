@@ -217,10 +217,20 @@ test.describe('B-114 Reiter „Samen“', () => {
           .boundingBox())!;
         columns.add(`${Math.round(s.x)}-${Math.round(s.x + s.width)}`);
       }
-      const tiles = (await page.locator('.admin__seeds').boundingBox())!;
-      columns.add(`${Math.round(tiles.x)}-${Math.round(tiles.x + tiles.width)}`);
       expect([...columns]).toHaveLength(1);
-      for (const name of ['Sonnenblume', 'Pfingstrose', 'Stern-Clematis']) {
+      // B-126: fünf Samen brauchen die Breite der Zeile – rechtsbündig mit den Reglern
+      const tiles = (await page.locator('.admin__seeds').boundingBox())!;
+      const last = (await page.locator('.admin__flower').last().boundingBox())!;
+      const right = Number([...columns][0].split('-')[1]);
+      expect(Math.round(tiles.x + tiles.width)).toBe(right);
+      expect(Math.abs(last.x + last.width - right)).toBeLessThanOrEqual(1);
+      for (const name of [
+        'Sonnenblume',
+        'Pfingstrose',
+        'Stern-Clematis',
+        'Weihnachtsstern',
+        'Schneestern',
+      ]) {
         const b = (await btn(page, name).boundingBox())!;
         expect(b.height, name).toBeGreaterThanOrEqual(minSize(88));
       }
