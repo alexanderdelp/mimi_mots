@@ -237,6 +237,26 @@ test.describe('B-122 Lernstand in der Datenbank', () => {
     expect((await syncData(page)).outbox).toEqual({ children: {}, progress: {} });
   });
 
+  test('AT-122.11: App geht in den Hintergrund – Änderung geht sofort hoch', async ({ page }) => {
+    const db = await fakeNeon(page);
+    await prepare(page, {});
+    await signedIn(page);
+    await roundView(page);
+    await btn(page, 'Auf Französisch anhören').click();
+    await btn(page, 'Wusste ich').click();
+    await hold(page, '.close-button');
+    await expect(page.locator('[data-view="end"]')).toBeVisible();
+    await page.clock.runFor(1_000); // die 5 Sekunden sind noch nicht um
+    expect(db.progress).toHaveLength(0);
+    const pulls = db.calls.filter((c) => c.includes('sync_pull')).length;
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await expect.poll(() => db.progress.length).toBe(1);
+    expect(db.calls.filter((c) => c.includes('sync_pull'))).toHaveLength(pulls);
+  });
+
   test('AT-122.7: Datenbank nicht erreichbar bzw. Konto nicht freigegeben', async ({ page }) => {
     const db = await fakeNeon(page, { offline: true });
     await prepare(page, {});

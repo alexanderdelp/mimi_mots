@@ -220,6 +220,51 @@ describe('B-122 Abgleich', () => {
     expect((api.pull as ReturnType<typeof vi.fn>).mock.calls.length).toBe(pulls);
   });
 
+  it('in den Hintergrund: Vorgemerktes sofort senden, ohne abzuholen', async () => {
+    const api = fakeApi();
+    const storage = new MemoryStorage();
+    let pending: (() => void) | null = null;
+    const delay = (fn: () => void) => {
+      pending = fn;
+      return () => (pending = null);
+    };
+    const store = createStore(app(), false, now);
+    const sync = startSync(store, api, { storage, events: false, delay, now });
+    await sync.sendCode('e@example.org');
+    await sync.signIn('123456');
+    const pulls = vi.mocked(api.pull).mock.calls.length;
+    const pushes = api.pushes.length;
+
+    await sync.flush(); // nichts vorgemerkt: kein Request
+    expect(api.pushes).toHaveLength(pushes);
+
+    store.dispatch({ type: 'admin' });
+    store.dispatch({ type: 'roundMin', minutes: 8 });
+    expect(pending).not.toBeNull();
+    await sync.flush();
+    expect(pending).toBeNull(); // die 5 Sekunden entfallen
+    expect(api.pull).toHaveBeenCalledTimes(pulls);
+    expect(api.pushes).toHaveLength(pushes + 1);
+    expect(api.pushes.at(-1)!.children[0]).toMatchObject({ id: ID_A });
+    expect(loadSync(storage).outbox.children).toEqual({});
+  });
+
+  it('in den Hintergrund ohne Anmeldung: nichts geht raus', async () => {
+    const api = fakeApi();
+    const store = createStore(app(), false, now);
+    const sync = startSync(store, api, {
+      storage: new MemoryStorage(),
+      events: false,
+      delay: noDelay,
+      now,
+    });
+    store.dispatch({ type: 'admin' });
+    store.dispatch({ type: 'roundMin', minutes: 8 });
+    await sync.flush();
+    expect(api.push).not.toHaveBeenCalled();
+    expect(api.pull).not.toHaveBeenCalled();
+  });
+
   it('kaputter Speicher des Abgleichs: abgemeldet, ohne Absturz', () => {
     const storage = new MemoryStorage();
     storage.setItem(SYNC_KEY, '{kaputt');

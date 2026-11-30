@@ -58,6 +58,8 @@ export interface Sync {
   signIn(code: string): Promise<void>;
   signOut(): Promise<void>;
   syncNow(): Promise<void>;
+  /** Vorgemerkte Änderungen sofort senden, ohne abzuholen (App geht in den Hintergrund). */
+  flush(): Promise<void>;
   stop(): void;
 }
 
@@ -196,11 +198,11 @@ export function startSync(store: Store, api: Api, options: SyncOptions = {}): Sy
   let running: Promise<void> | null = null;
   let again = false;
 
-  const cycle = async () => {
+  const cycle = async (pushOnly: boolean) => {
     if (!data.email) return;
     setStatus({ busy: true });
     try {
-      if (store.getState().view !== 'round') {
+      if (!pushOnly && store.getState().view !== 'round') {
         const pull = await api.pull(
           data.cursor ? new Date(Date.parse(data.cursor) - OVERLAP_MS).toISOString() : null,
         );
@@ -243,15 +245,17 @@ export function startSync(store: Store, api: Api, options: SyncOptions = {}): Sy
     }
   };
 
-  const run = (): Promise<void> => {
+  const run = (pushOnly = false): Promise<void> => {
     if (running) {
       again = true;
       return running;
     }
     running = (async () => {
+      let only = pushOnly;
       do {
         again = false;
-        await cycle();
+        await cycle(only);
+        only = false;
       } while (again);
     })().finally(() => {
       running = null;
@@ -259,8 +263,23 @@ export function startSync(store: Store, api: Api, options: SyncOptions = {}): Sy
     return running;
   };
 
+  // In den Hintergrund: Vorgemerktes sofort senden (iOS hält die App danach bald an; was nicht
+  // mehr rausgeht, bleibt vorgemerkt). Zurück im Vordergrund: abholen und senden.
+  const flush = (): Promise<void> => {
+    if (!data.email) return Promise.resolve();
+    const pending =
+      cancelPush !== null ||
+      Object.keys(data.outbox.children).length > 0 ||
+      Object.keys(data.outbox.progress).length > 0;
+    if (!pending) return Promise.resolve();
+    cancelPush?.();
+    cancelPush = null;
+    return run(true);
+  };
   const onVisible = () => {
-    if (document.visibilityState === 'visible' && data.email) void run();
+    if (!data.email) return;
+    if (document.visibilityState === 'hidden') void flush();
+    else void run();
   };
   const onOnline = () => {
     if (data.email) void run();
@@ -329,6 +348,7 @@ export function startSync(store: Store, api: Api, options: SyncOptions = {}): Sy
       }
     },
     syncNow: () => run(),
+    flush,
     stop() {
       unsubscribe();
       cancelPush?.();
