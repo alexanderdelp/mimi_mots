@@ -166,3 +166,55 @@ describe('B-125 nur https', () => {
     }
   });
 });
+
+describe('B-130 alte Startseite aus dem Cache', () => {
+  const PAGE = `<script type="module" crossorigin src="/assets/index-NEU1.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-NEU2.css">`;
+  const assets: Env = {
+    ...env,
+    ASSETS: {
+      fetch: vi.fn(async (request: Request) => {
+        const path = new URL(request.url).pathname;
+        if (path === '/') return new Response(PAGE, { headers: { 'content-type': 'text/html' } });
+        if (path === '/assets/index-NEU1.js') {
+          return new Response('neues skript', {
+            headers: { 'content-type': 'text/javascript', 'cache-control': 'public' },
+          });
+        }
+        if (path === '/assets/index-NEU2.css') {
+          return new Response('neuer stil', { headers: { 'content-type': 'text/css' } });
+        }
+        return new Response('fehlt', { status: 404 });
+      }),
+    },
+  };
+
+  it('AT-130.1: fehlendes altes Hauptskript → Skript der aktuellen Version, nicht zwischengespeichert', async () => {
+    const res = await worker.fetch(
+      new Request('https://mimimots.bytekaska.de/assets/index-BSb1mA94.js'),
+      assets,
+    );
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe('neues skript');
+    expect(res.headers.get('content-type')).toBe('text/javascript');
+    expect(res.headers.get('cache-control')).toBe('no-store');
+    expect(res.headers.get('strict-transport-security')).toBe(HSTS);
+  });
+
+  it('AT-130.2: ebenso der alte Stil', async () => {
+    const res = await worker.fetch(
+      new Request('https://mimimots.bytekaska.de/assets/index-BVXADr-l.css'),
+      assets,
+    );
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe('neuer stil');
+    expect(res.headers.get('content-type')).toBe('text/css');
+  });
+
+  it('AT-130.3: andere fehlende Dateien bleiben 404', async () => {
+    for (const path of ['/assets/other-abc.js', '/audio/en/xyz.mp3', '/assets/index-abc.png']) {
+      const res = await worker.fetch(new Request(`https://mimimots.bytekaska.de${path}`), assets);
+      expect(res.status, path).toBe(404);
+    }
+  });
+});

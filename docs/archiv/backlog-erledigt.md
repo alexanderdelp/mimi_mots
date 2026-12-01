@@ -672,3 +672,8 @@ Erledigte Aufgaben aus `backlog.md` samt Akzeptanztests und Notizen, wörtlich w
   - AT-129.2: Lädt das Hauptskript nicht, erscheint nach 8 s „Mimi & Mots startet nicht.“ mit „Reparieren“ (≥ 88 px hoch) und dem Fehlertext; „Reparieren“ leert den Cache, lädt neu, die App startet mit demselben Kind und Lernstand.
   - AT-129.3 (Unit, Worker): `/index.html` liefert die Startseite ohne Umleitung.
   - Freigegeben 2026-12-01 („Ja, Produktion“), Version 1.7.1; Lint, Unit 876, E2E 913 grün.
+- [x] **B-130 Alte Startseite verlangt gelöschte Dateien** (2026-12-01): Das alte iPad (iOS 15.8.8) bleibt auch mit 1.7.1 weiß. Die Mitschrift der Server-Anfragen zeigt: Die installierte App zeigt eine alte Startseite aus ihrem Cache, deren Hauptskript und -stil (`/assets/index-BSb1mA94.js`, `index-BVXADr-l.css`) es nicht mehr gibt (404); die neue Version holt sie (`sw.js`), übernimmt sie aber nie. Abhilfe im Worker: Fehlt ein `/assets/index-*.js|css`, liefert er Skript bzw. Stil der aktuellen Version aus (ohne Zwischenspeichern). Die Startseite ist in jeder Version gleich, die App läuft und kann die neue Version übernehmen.
+  - AT-130.1 (Unit, Worker): fehlendes altes Hauptskript → Skript der aktuellen Version, `cache-control: no-store`, HSTS.
+  - AT-130.2 (Unit, Worker): ebenso der alte Stil.
+  - AT-130.3 (Unit, Worker): andere fehlende Dateien bleiben 404.
+  - Freigegeben 2026-12-01 („Ab nach Produktion“), Version 1.7.2; Lint, Unit 879, E2E 913 grün, mit `wrangler dev` geprüft.
