@@ -33,6 +33,7 @@ import {
   gardenOn,
   nameProblem,
   progressKey,
+  tutorialsOn,
   type Store,
 } from '../state';
 import {
@@ -522,6 +523,8 @@ export function renderAdmin(store: Store): ViewHandle {
       const tile = createChoiceTile({
         content: [el('span', 'admin__brake-label', name)],
         label: `Tutorial ${name.toLowerCase()}`,
+        // B-132: vorerst aus – ausgegraut, nicht wählbar
+        disabled: !tutorialsOn(),
         onSelect: () => store.dispatch({ type: 'toggleTutorial', mode: m }),
       });
       tile.el.classList.add('admin__sleeper', 'admin__tutorial');
@@ -743,7 +746,11 @@ export function renderAdmin(store: Store): ViewHandle {
   companionSettings.append(
     // B-128: „Wach“ statt „Schlafen“ – markiert = wach
     settingRow('Wach', null, sleep),
-    settingRow('Tutorial', 'Markiert = kommt beim nächsten Mal', tutorialPair),
+    settingRow(
+      'Tutorial',
+      tutorialsOn() ? 'Markiert = kommt beim nächsten Mal' : 'Vorerst ausgeschaltet',
+      tutorialPair,
+    ),
   );
   const deviceSettings = el('div', 'admin__other');
   // B-98: Stand der installierten App (Version · Commit · Build-Datum)
@@ -877,7 +884,13 @@ export function renderAdmin(store: Store): ViewHandle {
             pill(`${COMPANION_NAMES[c]} ${data.rest.sleeping.includes(c) ? 'schläft' : 'wach'}`),
           ),
         ),
-        small(pending.length ? `Tutorial kommt: ${pending.join(', ')}` : 'Tutorials gesehen'),
+        small(
+          !tutorialsOn()
+            ? 'Tutorials vorerst aus'
+            : pending.length
+              ? `Tutorial kommt: ${pending.join(', ')}`
+              : 'Tutorials gesehen',
+        ),
       );
 
     const [status, ...rest] = offlineText.split(' · ');
@@ -969,8 +982,8 @@ export function renderAdmin(store: Store): ViewHandle {
     if (section === 'kinder') renderChildren();
 
     sleepers.forEach((tile, c) => tile.setSelected(!data.rest.sleeping.includes(c)));
-    tutorials.speak.setSelected(!data.tutorialDone);
-    tutorials.listen.setSelected(!data.listenTutorialDone);
+    tutorials.speak.setSelected(tutorialsOn() && !data.tutorialDone);
+    tutorials.listen.setSelected(tutorialsOn() && !data.listenTutorialDone);
     brake.setSelected(data.brakeNew);
     controlTiles.forEach((tile, c) => tile.setSelected(data.controls === c));
     flowerTiles.forEach((tile, f: Flower) => tile.setSelected(data.enabledFlowers.includes(f)));

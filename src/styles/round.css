@@ -33,6 +33,10 @@
 .view--round {
   --card-w: clamp(280px, 30vw, 420px);
   --card-h: clamp(380px, 52dvh, 520px);
+  /* B-132: Innenbreite der Karte statt Container-Einheiten (cqi) – die kennt Safari 15 nicht
+     (altes iPad, iOS 15.8.8): dort wurde das Emoji bei „Ränder“ winzig */
+  --card-pad: 20px;
+  --card-inner: calc(var(--card-w) - 2 * var(--card-pad));
   --avatar-col: calc(min(42dvh, 440px) * 384 / 440);
   justify-content: flex-start;
   gap: 0;
@@ -106,7 +110,7 @@
   align-items: center;
   width: var(--card-w);
   height: var(--card-h);
-  padding: 20px;
+  padding: var(--card-pad);
   border-radius: var(--radius-l);
   background: var(--white);
   box-shadow: var(--shadow);
@@ -115,7 +119,6 @@
 .word-card {
   justify-content: center;
   gap: 8px;
-  container-type: inline-size;
 }
 
 .word-card__emoji {
@@ -127,7 +130,7 @@
 /* Höchstens 48 px; in schmalen Karten (1024 × 768) kleiner, damit auch „Schmetterling“
    (≈ 6,6 em breit) in eine Zeile passt. */
 .word-card__de {
-  font-size: min(48px, 14cqi);
+  font-size: min(48px, calc(var(--card-inner) * 0.14));
   font-weight: 800; /* B-99: wie das Fremdwort */
   line-height: 1.2;
   white-space: nowrap;
@@ -384,6 +387,7 @@
   .view--round {
     --card-w: clamp(180px, 26vw, 240px);
     --card-h: calc(100dvh - 56px - 64px - 36px);
+    --card-pad: 10px;
     --avatar-col: calc((100dvh - 80px) * 0.6 * 384 / 440);
   }
 
@@ -397,17 +401,13 @@
     gap: 16px;
   }
 
-  .round-card {
-    padding: 10px;
-  }
-
   .word-card__emoji {
     font-size: calc(var(--card-h) * 0.5);
     height: calc(var(--card-h) * 0.62);
   }
 
   .word-card__de {
-    font-size: min(30px, 14cqi);
+    font-size: min(30px, calc(var(--card-inner) * 0.14));
   }
 
   .round__foreign {
@@ -563,7 +563,7 @@
 }
 
 .view--round[data-controls='edges'] .word-card__emoji {
-  --emoji: min(38dvh, 78cqi);
+  --emoji: min(38dvh, calc(var(--card-inner) * 0.78));
   font-size: var(--emoji);
   height: calc(var(--emoji) * 1.15);
 }
@@ -631,7 +631,7 @@
   }
 
   .view--round[data-controls='edges'] .word-card__emoji {
-    --emoji: min(calc(var(--card-h) * 0.5), 78cqi);
+    --emoji: min(calc(var(--card-h) * 0.5), calc(var(--card-inner) * 0.78));
   }
 
   .view--round[data-controls='edges'] .tutorial-bubble {

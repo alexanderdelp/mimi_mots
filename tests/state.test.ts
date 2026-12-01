@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Flower } from '../src/data/flowers';
 import { hasVocabulary } from '../src/data/vocabulary';
 import { LANGUAGES, childDefaults, type ChildData } from '../src/storage';
@@ -14,6 +14,9 @@ import {
   nextView,
   playableLanguages,
   reduce,
+  TUTORIALS_ON,
+  tutorialSeen,
+  tutorialsOn,
   type AppEvent,
   type AppState,
   type ViewName,
@@ -766,6 +769,13 @@ describe('Aktive Sprachen (B-73)', () => {
 });
 
 describe('Tutorial abbrechen (B-87)', () => {
+  // B-132: Tutorials sind vorerst aus – diese Tests prüfen sie eingeschaltet
+  beforeEach(() => {
+    (globalThis as { __tutorials?: boolean }).__tutorials = true;
+  });
+  afterEach(() => {
+    delete (globalThis as { __tutorials?: boolean }).__tutorials;
+  });
   it('AT-87.1: Abbruch im Tutorial → Startseite, niemand schläft, Tutorial bleibt offen', () => {
     const data = complete();
     data.tutorialDone = false;
@@ -830,6 +840,13 @@ describe('Lernstand je Modus (B-89)', () => {
 });
 
 describe('Tutorial (B-74)', () => {
+  // B-132: Tutorials sind vorerst aus – diese Tests prüfen sie eingeschaltet
+  beforeEach(() => {
+    (globalThis as { __tutorials?: boolean }).__tutorials = true;
+  });
+  afterEach(() => {
+    delete (globalThis as { __tutorials?: boolean }).__tutorials;
+  });
   const at = (view: ViewName, tutorialDone: boolean): AppState => {
     const data = complete();
     data.tutorialDone = tutorialDone;
@@ -1302,5 +1319,27 @@ describe('Reiter „Samen“ (B-114)', () => {
     };
     const end = reduce(round, { type: 'rate', rating: 'known', at: AT }, '2026-11-14');
     expect(reduce(end, { type: 'home' }).view).toBe('start');
+  });
+});
+
+describe('B-132 Tutorials vorerst aus', () => {
+  it('AT-132.1: aus – auch ein neues Kind gilt als fertig, gespeicherte Werte bleiben', () => {
+    expect(TUTORIALS_ON).toBe(false);
+    expect(tutorialsOn()).toBe(false);
+    const fresh = childDefaults();
+    expect(fresh.tutorialDone).toBe(false); // gespeichert bleibt „noch nicht gesehen“
+    expect(tutorialSeen(fresh)).toBe(true);
+    expect(tutorialSeen({ ...fresh, settings: { ...fresh.settings, mode: 'listen' } })).toBe(true);
+  });
+
+  it('AT-132.1: eingeschaltet (später, B-116) gelten die gespeicherten Werte wieder', () => {
+    (globalThis as { __tutorials?: boolean }).__tutorials = true;
+    try {
+      const fresh = childDefaults();
+      expect(tutorialSeen(fresh)).toBe(false);
+      expect(tutorialSeen({ ...fresh, tutorialDone: true })).toBe(true);
+    } finally {
+      delete (globalThis as { __tutorials?: boolean }).__tutorials;
+    }
   });
 });

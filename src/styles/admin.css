@@ -845,6 +845,13 @@
   box-shadow: var(--shadow);
 }
 
+/* B-132: Der Inhalt der Karte wird neu aufgebaut, sobald sich der Stand ändert (Installation,
+   Abgleich) – oft in den ersten Sekunden nach dem Öffnen. Träfe der Finger den Text, verwürfe iOS
+   den Tipp, weil das Element darunter verschwindet. So trifft er immer die Karte selbst. */
+.admin__card * {
+  pointer-events: none;
+}
+
 /* Pfeil oben rechts: die Karte öffnet eine Seite */
 .admin__card::after {
   content: '›';

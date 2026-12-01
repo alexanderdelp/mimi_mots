@@ -119,8 +119,19 @@ export function tutorialKey(mode: Mode): 'tutorialDone' | 'listenTutorialDone' {
 }
 
 /** Tutorial des gewählten Modus schon gesehen. */
+/** B-132: Tutorials vorerst aus (Nutzerentscheidung 2026-12-01), bis B-116 sie überarbeitet. Die
+ *  gespeicherten Werte (`tutorialDone`, `listenTutorialDone`) bleiben unverändert, damit sie danach
+ *  wieder gelten. Tests schalten sie über `window.__tutorials` ein. */
+export const TUTORIALS_ON = false;
+
+export function tutorialsOn(): boolean {
+  const forced = (globalThis as { __tutorials?: unknown }).__tutorials;
+  return typeof forced === 'boolean' ? forced : TUTORIALS_ON;
+}
+
+/** Ist das Tutorial des aktuellen Modus erledigt? Bei abgeschalteten Tutorials immer. */
 export function tutorialSeen(data: ChildData): boolean {
-  return data[tutorialKey(data.settings.mode ?? 'speak')];
+  return !tutorialsOn() || data[tutorialKey(data.settings.mode ?? 'speak')];
 }
 
 /** Auf der Startseite wählbar: eingeschaltet (B-73) und mit Wortschatz (B-84). */
