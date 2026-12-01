@@ -191,14 +191,14 @@ export async function adminView(page: Page) {
 }
 
 /** B-90: Seiten des Elternbereichs (je eine Karte in der Übersicht). */
-export type AdminSection = 'Wörter' | 'Garten' | 'Runde' | 'Begleiter' | 'Gerät' | 'Kinder';
+export type AdminSection = 'Wörter' | 'Garten' | 'Runde' | 'Begleiter' | 'System' | 'Kinder';
 
 const SECTION_KEY: Record<AdminSection, string> = {
   Wörter: 'woerter',
   Garten: 'garten',
   Runde: 'runde',
   Begleiter: 'begleiter',
-  Gerät: 'geraet',
+  System: 'system',
   Kinder: 'kinder',
 };
 
@@ -258,27 +258,27 @@ export const VIEWS: { name: string; seed?: Seed; open: (page: Page) => Promise<v
   { name: 'elternbereich-garten', seed: {}, open: adminSectionView('Garten') }, // B-114
   { name: 'elternbereich-runde', seed: {}, open: adminSectionView('Runde') },
   { name: 'elternbereich-begleiter', seed: {}, open: adminSectionView('Begleiter') },
-  { name: 'elternbereich-geraet', seed: {}, open: adminSectionView('Gerät') },
+  { name: 'elternbereich-system', seed: {}, open: adminSectionView('System') },
   { name: 'elternbereich-kinder', seed: {}, open: adminSectionView('Kinder') },
   // B-122: Sichern – Code eingeben bzw. angemeldet (Neon als Attrappe)
   {
-    name: 'elternbereich-geraet-code',
+    name: 'elternbereich-system-code',
     seed: {},
     open: async (page) => {
       await fakeNeon(page);
-      await adminSectionView('Gerät')(page);
+      await adminSectionView('System')(page);
       await page.getByRole('textbox', { name: 'Mail-Adresse' }).fill(EMAIL);
       await btn(page, 'Code schicken').click();
       await expect(page.getByRole('textbox', { name: 'Code aus der Mail' })).toBeVisible();
     },
   },
   {
-    name: 'elternbereich-geraet-angemeldet',
+    name: 'elternbereich-system-angemeldet',
     seed: {},
     open: async (page) => {
       await fakeNeon(page);
       await signedIn(page);
-      await adminSectionView('Gerät')(page);
+      await adminSectionView('System')(page);
       await expect(page.locator('.admin__sync-message')).toHaveText(/^Gesichert/);
     },
   },

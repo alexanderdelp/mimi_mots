@@ -162,7 +162,7 @@ test.describe('B-99 Version kopieren', () => {
     });
     await prepare(page, {});
     await adminView(page);
-    await openSection(page, 'Gerät');
+    await openSection(page, 'System');
     const text = page.locator('.admin__version-text');
     const label = (await text.textContent())!;
     expect(label).toMatch(/^\d+\.\d+\.\d+ · /);

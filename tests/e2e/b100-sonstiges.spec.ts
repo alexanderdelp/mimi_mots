@@ -36,7 +36,7 @@ async function edges(page: Page) {
     (await btn(page, 'Tutorial sprechen').boundingBox())!,
     (await btn(page, 'Tutorial hören').boundingBox())!,
   ); // seit B-109 in einer Zeile
-  await openSection(page, 'Gerät');
+  await openSection(page, 'System');
   out.version = span(await box(page, '.admin__version-text'), await box(page, '.admin__copy'));
   await openSection(page, 'Runde');
   return out;

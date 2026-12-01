@@ -7,7 +7,7 @@
 // und per Ziehen in eine andere Stufe legen (B-106); „Garten“ (früher „Samen“, B-114) –
 // freigegebene Samen (B-109), aktueller Samen, Stufe und Fortschritt; „Runde“ – Rundendauer
 // (B-93/B-100) und Bremse für neue Wörter (B-82); „Begleiter“ – Tiere einzeln wecken/hinlegen
-// (B-94), Tutorials an/aus (B-108); „Gerät“ – Version (B-98) und Offline (B-120); „Kinder“ (B-90) –
+// (B-94), Tutorials an/aus (B-108); „System“ (früher „Gerät“, B-127) – Version (B-98) und Offline (B-120); „Kinder“ (B-90) –
 // Kind wählen, anlegen, umbenennen und löschen (mit Sicherheitsabfrage). Auf jeder Einzelseite
 // steht rechts oben, für welches Kind sie gilt. Avatare nur klein auf den Kinderkacheln
 // (Begleiter des Kinds). B-100: Bedienelemente der Einstellungen rechts in einer festen Spalte.
@@ -100,14 +100,15 @@ export function wordsByLevel(progress: Progress, language: Language) {
 }
 
 /** B-90: Bereiche des Elternbereichs – je eine Karte in der Übersicht (Reihenfolge = Karten). */
-type Section = 'woerter' | 'garten' | 'runde' | 'begleiter' | 'geraet' | 'kinder';
+// B-127: Reihenfolge Wörter, Runde, Begleiter, Garten, Kinder, System („Gerät“ heißt jetzt „System“).
+type Section = 'woerter' | 'runde' | 'begleiter' | 'garten' | 'kinder' | 'system';
 const SECTIONS: readonly [Section, string, string][] = [
   ['woerter', 'Wörter', '💬'],
-  ['garten', 'Garten', '🌻'],
   ['runde', 'Runde', '⏱️'],
   ['begleiter', 'Begleiter', '🐱'],
-  ['geraet', 'Gerät', '📲'],
+  ['garten', 'Garten', '🌻'],
   ['kinder', 'Kinder', '👧'],
+  ['system', 'System', '📲'],
 ];
 const SECTION_TITLE = Object.fromEntries(SECTIONS.map(([s, t]) => [s, t])) as Record<
   Section,
@@ -207,7 +208,7 @@ function picture(src: string): HTMLImageElement {
   return image;
 }
 
-/** Zeile einer Einstellungsseite (Runde, Begleiter, Gerät, Garten): Titel und kurze Erklärung links, Bedienelement rechts in der
+/** Zeile einer Einstellungsseite (Runde, Begleiter, System, Garten): Titel und kurze Erklärung links, Bedienelement rechts in der
  *  festen Spalte (B-100). */
 function settingRow(title: string, hint: string, button: HTMLElement): HTMLElement {
   const row = el('section', 'admin__setting');
@@ -262,7 +263,7 @@ function offlineRow(onLabel?: (label: string) => void): { el: HTMLElement; stop(
     const label = offlineLabel(await readOfflineInfo());
     if (stopped || text.textContent === label) return;
     text.textContent = label;
-    onLabel?.(label); // B-90: auch die Karte „Gerät“
+    onLabel?.(label); // B-90: auch die Karte „System“
   };
   void update();
   const timer = setInterval(() => void update(), 1000);
@@ -287,7 +288,7 @@ export function renderAdmin(store: Store): ViewHandle {
     return children.length === 1 && children[0].name === null;
   };
   const firstSection: Section | null =
-    isParentPath(location.pathname) && fresh() ? 'geraet' : desk ? 'woerter' : null;
+    isParentPath(location.pathname) && fresh() ? 'system' : desk ? 'woerter' : null;
   /** B-90: offene Einzelseite; null = Übersicht mit den Karten (nicht am PC). */
   let section: Section | null = firstSection;
   const open = (next: Section | null) => {
@@ -696,7 +697,7 @@ export function renderAdmin(store: Store): ViewHandle {
     }),
   );
 
-  // B-90: „Sonstiges“ aufgeteilt in Runde, Begleiter und Gerät
+  // B-90: „Sonstiges“ aufgeteilt in Runde, Begleiter und Gerät (B-127: System)
   let offlineText = '…';
   const offline = offlineRow((label) => {
     offlineText = label;
@@ -849,7 +850,7 @@ export function renderAdmin(store: Store): ViewHandle {
 
     const [status, ...rest] = offlineText.split(' · ');
     cardBodies
-      .get('geraet')!
+      .get('system')!
       .replaceChildren(
         big(`Offline: ${status}`),
         small([...rest, `Version ${VERSION_LABEL.split(' · ')[0]}`].join(' · ')),
@@ -900,7 +901,7 @@ export function renderAdmin(store: Store): ViewHandle {
     garten: el('div', 'admin__panel'),
     runde: el('div', 'admin__panel'),
     begleiter: el('div', 'admin__panel'),
-    geraet: el('div', 'admin__panel'),
+    system: el('div', 'admin__panel'),
     kinder: el('div', 'admin__panel'),
   };
   for (const [value, title] of SECTIONS) {
@@ -1125,7 +1126,7 @@ export function renderAdmin(store: Store): ViewHandle {
   }
   panels.runde.append(roundSettings);
   panels.begleiter.append(companionSettings);
-  panels.geraet.append(deviceSettings);
+  panels.system.append(deviceSettings);
   panels.garten.append(seedsPanel);
   panels.kinder.append(childrenPanelBody);
   const body = el('div', 'admin__body');

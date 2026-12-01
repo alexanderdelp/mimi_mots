@@ -4,7 +4,7 @@ import { hold, lowContrast, openSection, overflow, prepare, settle } from './vie
 /** Elternbereich öffnen, Seite „Gerät“ (B-90). */
 async function openOther(page: Page) {
   await hold(page, '.app-header__icon');
-  await openSection(page, 'Gerät');
+  await openSection(page, 'System');
   await settle(page);
 }
 

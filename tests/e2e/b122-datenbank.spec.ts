@@ -17,15 +17,15 @@ const ID_B = '00000000-0000-4000-8000-000000000002';
 const T_OLD = '2026-10-01T08:00:00.000Z';
 const T_NEW = '2026-10-29T09:00:00.000Z';
 
-const device = (page: Page) => section(page, 'Gerät');
+const device = (page: Page) => section(page, 'System');
 const mail = (page: Page) => page.getByRole('textbox', { name: 'Mail-Adresse' });
 const code = (page: Page) => page.getByRole('textbox', { name: 'Code aus der Mail' });
 const message = (page: Page) => page.locator('.admin__sync-message');
-const deviceCard = (page: Page) => page.locator('.admin__card[data-section="geraet"]');
+const deviceCard = (page: Page) => page.locator('.admin__card[data-section="system"]');
 
 async function openDevice(page: Page) {
   await adminView(page);
-  await openSection(page, 'Gerät');
+  await openSection(page, 'System');
 }
 
 async function signIn(page: Page) {
@@ -41,14 +41,14 @@ const syncData = (page: Page) =>
   page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? 'null'), SYNC_KEY);
 
 test.describe('B-122 Lernstand in der Datenbank', () => {
-  test('AT-122.1: ohne Anmeldung Mail-Feld, Karte „Sichern: aus“, kein Request', async ({
+  test('AT-122.1: ohne Anmeldung Mail-Feld, Karte „Account: aus“, kein Request', async ({
     page,
   }) => {
     const db = await fakeNeon(page);
     await prepare(page, {});
     await adminView(page);
-    await expect(deviceCard(page)).toContainText('Sichern: aus');
-    await openSection(page, 'Gerät');
+    await expect(deviceCard(page)).toContainText('Account: aus');
+    await openSection(page, 'System');
     await expect(mail(page)).toBeVisible();
     await expect(btn(page, 'Code schicken')).toBeVisible();
     await expect(code(page)).toBeHidden();
@@ -212,14 +212,14 @@ test.describe('B-122 Lernstand in der Datenbank', () => {
     await openSection(page, 'Wörter');
     await btn(page, 'Lernstand zurücksetzen').click();
     await btn(page, 'Ja, zurücksetzen').click();
-    await openSection(page, 'Gerät');
+    await openSection(page, 'System');
     await btn(page, 'Jetzt abgleichen').click();
     await expect.poll(() => db.progress[0].deleted).toBe(true);
 
     await openSection(page, 'Kinder');
     await page.getByRole('textbox', { name: 'Name des neuen Kinds' }).fill('Max');
     await btn(page, 'Kind anlegen').click();
-    await openSection(page, 'Gerät');
+    await openSection(page, 'System');
     await btn(page, 'Jetzt abgleichen').click();
     await expect.poll(() => db.children.some((c) => c.name === 'Max')).toBe(true);
     await openSection(page, 'Kinder');
@@ -229,7 +229,7 @@ test.describe('B-122 Lernstand in der Datenbank', () => {
       .getByRole('button', { name: 'Löschen' })
       .click();
     await btn(page, 'Ja, löschen').click();
-    await openSection(page, 'Gerät');
+    await openSection(page, 'System');
     await btn(page, 'Jetzt abgleichen').click();
     await expect
       .poll(() => db.children.find((c) => c.name === 'Max')?.deleted_at ?? null)
@@ -267,7 +267,7 @@ test.describe('B-122 Lernstand in der Datenbank', () => {
     db.offline = false;
     db.forbidden = true;
     await btn(page, 'Jetzt abgleichen').click();
-    await expect(message(page)).toHaveText('Dieses Konto ist nicht freigegeben.');
+    await expect(message(page)).toHaveText('Diese Mail-Adresse ist nicht freigeschaltet.');
     db.forbidden = false;
     await btn(page, 'Jetzt abgleichen').click();
     await expect(message(page)).toHaveText(/^Gesichert/);
@@ -294,7 +294,7 @@ test.describe('B-122 Lernstand in der Datenbank', () => {
     await prepare(page, {});
     await signedIn(page, T_NEW);
     await roundView(page);
-    for (const text of ['Sichern', 'Gesichert', 'Angemeldet', EMAIL]) {
+    for (const text of ['Account', 'Sichern', 'Gesichert', 'Angemeldet', EMAIL]) {
       await expect(page.getByText(text)).toHaveCount(0);
     }
   });
