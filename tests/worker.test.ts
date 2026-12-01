@@ -93,7 +93,8 @@ describe('B-122 Worker vor Neon', () => {
         'asset',
       );
       // B-123: /eltern liefert die Startseite (index.html) aus
-      for (const path of ['/eltern', '/eltern/']) {
+      // B-129: /index.html ebenso, ohne Umleitung
+      for (const path of ['/eltern', '/eltern/', '/index.html']) {
         await worker.fetch(new Request(`https://m.example${path}`), env);
         const asked = vi.mocked(env.ASSETS.fetch).mock.calls.at(-1)![0] as Request;
         expect(new URL(asked.url).pathname, path).toBe('/');
