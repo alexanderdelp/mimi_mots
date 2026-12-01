@@ -33,10 +33,10 @@ test.describe('B-60 Layout-Prüfung', () => {
     'elternbereich-garten', // B-114
     'elternbereich-runde',
     'elternbereich-begleiter',
-    'elternbereich-geraet',
+    'elternbereich-system',
     'elternbereich-kinder',
-    'elternbereich-geraet-code', // B-122
-    'elternbereich-geraet-angemeldet', // B-122
+    'elternbereich-system-code', // B-122
+    'elternbereich-system-angemeldet', // B-122
   ]) {
     test(`AT-60.3: Screenshot ${name}`, { tag: '@layout' }, async ({ page }) => {
       const view = VIEWS.find((v) => v.name === name)!;
@@ -51,7 +51,7 @@ test.describe('B-60 Layout-Prüfung', () => {
       await page.addStyleTag({
         // B-90: ebenso die Karte „Gerät“ (Offline-Zustand und Version)
         content:
-          '.admin__version-text, .admin__offline-text, [data-section="geraet"] .admin__card-body { visibility: hidden; }',
+          '.admin__version-text, .admin__offline-text, [data-section="system"] .admin__card-body { visibility: hidden; }',
       });
       await expect(page).toHaveScreenshot(`${name}.png`, {
         mask: [page.locator('.round__timer')],

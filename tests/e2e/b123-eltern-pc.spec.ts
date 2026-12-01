@@ -82,7 +82,7 @@ test.describe('B-123 Elternbereich am PC', () => {
       });
       await prepare(page);
       await page.goto('./eltern');
-      await expect(section(page, 'Gerät')).toBeVisible();
+      await expect(section(page, 'System')).toBeVisible();
       await expect(page.getByRole('heading', { name: 'Wie heißt du?' })).toHaveCount(0);
       await page.getByRole('textbox', { name: 'Mail-Adresse' }).fill(EMAIL);
       await btn(page, 'Code schicken').click();
@@ -105,7 +105,7 @@ test.describe('B-123 Elternbereich am PC', () => {
       await page.goto('./eltern');
       await expect(admin(page)).toHaveAttribute('data-layout', 'desk');
       await expect(page.locator('.admin__overview')).toHaveCount(0);
-      const titles = ['Wörter', 'Garten', 'Runde', 'Begleiter', 'Gerät', 'Kinder'] as const;
+      const titles = ['Wörter', 'Runde', 'Begleiter', 'Garten', 'Kinder', 'System'] as const;
       await expect(nav(page).locator('.admin__nav-title')).toHaveText([...titles]);
       await expect(section(page, 'Wörter')).toBeVisible();
       for (const title of titles) {
@@ -221,8 +221,9 @@ test.describe('B-123 Elternbereich am PC', () => {
       await page.keyboard.press('Escape');
       await expect(page.locator('.admin__rename')).toHaveCount(0);
 
-      // Tab führt vom letzten Bereich der Seitenleiste in den Inhalt, der Fokus ist sichtbar
-      await navTo(page, 'Kinder');
+      // Tab führt vom letzten Bereich der Seitenleiste (seit B-127 „System“) in den Inhalt, der
+      // Fokus ist sichtbar
+      await navTo(page, 'System');
       await page.keyboard.press('Tab');
       const focus = await page.evaluate(() => {
         const el = document.activeElement as HTMLElement;
@@ -329,11 +330,11 @@ test.describe('B-123 Elternbereich am PC', () => {
         await page.goto('./eltern');
         for (const title of [
           'Wörter',
-          'Garten',
           'Runde',
           'Begleiter',
-          'Gerät',
+          'Garten',
           'Kinder',
+          'System',
         ] as const) {
           await navTo(page, title);
           await expect(section(page, title)).toBeVisible();
