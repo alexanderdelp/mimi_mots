@@ -341,7 +341,7 @@ test.describe('B-90 Mehrere Kinder', () => {
     );
     await childRow(page, 'Max').locator('.choice-tile').click();
     await expect(childTab(page)).toContainText('Max');
-    await openSection(page, 'Runde');
+    await openSection(page, 'Lernrunde');
     await btn(page, 'Bremsen').click(); // Max: an → aus
     await openSection(page, 'Begleiter');
     await btn(page, 'Mimi').click(); // Mimi schläft bei Max
@@ -376,7 +376,7 @@ test.describe('B-90 Mehrere Kinder', () => {
     await expect(btn(page, 'Neues Kind')).toBeEnabled();
     await expect(page.locator('.admin__card-title')).toHaveText([
       'Wörter',
-      'Runde',
+      'Lernrunde',
       'Begleiter',
       'Garten',
       'Kinder',
@@ -406,7 +406,7 @@ test.describe('B-90 Mehrere Kinder', () => {
     await admin(page);
     for (const [key, title] of [
       ['woerter', 'Wörter'],
-      ['runde', 'Runde'],
+      ['runde', 'Lernrunde'],
       ['begleiter', 'Begleiter'],
       ['garten', 'Garten'],
       ['kinder', 'Kinder'],
@@ -451,7 +451,7 @@ test.describe('B-90 Mehrere Kinder', () => {
     await open(page, family([lina]));
     await btn(page, 'Weiter').click();
     await admin(page);
-    await openSection(page, 'Runde');
+    await openSection(page, 'Lernrunde');
     const slider = page.getByRole('slider', { name: 'Rundendauer' });
     await slider.focus();
     await page.keyboard.press('End');
@@ -488,7 +488,14 @@ test.describe('B-90 Mehrere Kinder', () => {
       for (const kid of await page.locator('.admin__kid, .admin__add-kid').all()) {
         expect((await kid.boundingBox())!.height).toBeGreaterThanOrEqual(minSize(88));
       }
-      for (const title of ['Wörter', 'Runde', 'Begleiter', 'Garten', 'Kinder', 'System'] as const) {
+      for (const title of [
+        'Wörter',
+        'Lernrunde',
+        'Begleiter',
+        'Garten',
+        'Kinder',
+        'System',
+      ] as const) {
         await openSection(page, title);
         await settle(page);
         expect(await overflow(page), title).toEqual([]);

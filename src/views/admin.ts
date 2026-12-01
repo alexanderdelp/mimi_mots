@@ -37,12 +37,14 @@ import {
 } from '../state';
 import {
   LANGUAGES,
+  CONTROLS,
   MAX_BOX,
   MAX_CHILDREN,
   MODES,
   NAME_MAX,
   ROUND_MIN_HIGHEST,
   ROUND_MIN_LOWEST,
+  type Controls,
   type Mode,
   type Progress,
 } from '../storage';
@@ -101,10 +103,11 @@ export function wordsByLevel(progress: Progress, language: Language) {
 
 /** B-90: Bereiche des Elternbereichs – je eine Karte in der Übersicht (Reihenfolge = Karten). */
 // B-127: Reihenfolge Wörter, Runde, Begleiter, Garten, Kinder, System („Gerät“ heißt jetzt „System“).
+// B-117: „Runde“ heißt jetzt „Lernrunde“ (mit der Bedienung geht es um mehr als die Dauer).
 type Section = 'woerter' | 'runde' | 'begleiter' | 'garten' | 'kinder' | 'system';
 const SECTIONS: readonly [Section, string, string][] = [
   ['woerter', 'Wörter', '💬'],
-  ['runde', 'Runde', '⏱️'],
+  ['runde', 'Lernrunde', '🎒'],
   ['begleiter', 'Begleiter', '🐱'],
   ['garten', 'Garten', '🌻'],
   ['kinder', 'Kinder', '👧'],
@@ -114,6 +117,9 @@ const SECTION_TITLE = Object.fromEntries(SECTIONS.map(([s, t]) => [s, t])) as Re
   Section,
   string
 >;
+
+/** B-117: Namen der Bedienungen im Elternbereich. */
+const CONTROL_NAMES: Record<Controls, string> = { center: 'Mitte', edges: 'Ränder' };
 
 /** B-90: Hinweise auf der Seite „Kinder“. */
 export const CHILD_HINTS = {
@@ -535,6 +541,22 @@ export function renderAdmin(store: Store): ViewHandle {
     onSelect: () => store.dispatch({ type: 'toggleBrake' }),
   });
   brake.el.classList.add('admin__brake');
+  // B-117: Bedienung der Lernrunde – zwei Kacheln wie „Mimi“/„Mots“, genau eine ist gewählt
+  const controlTiles = new Map(
+    CONTROLS.map((c) => {
+      const tile = createChoiceTile({
+        content: [el('span', 'admin__brake-label', CONTROL_NAMES[c])],
+        label: `Bedienung ${CONTROL_NAMES[c]}`,
+        onSelect: () => store.dispatch({ type: 'controls', controls: c }),
+      });
+      tile.el.classList.add('admin__sleeper', 'admin__control');
+      return [c, tile] as const;
+    }),
+  );
+  const controlPair = el('div', 'admin__sleep');
+  controlPair.setAttribute('role', 'group');
+  controlPair.setAttribute('aria-label', 'Bedienung');
+  controlPair.append(...[...controlTiles.values()].map((tile) => tile.el));
   // B-93/B-100: Rundendauer als Schieberegler (3 bis 10 Minuten)
   const duration = createSlider(
     'Rundendauer',
@@ -711,6 +733,7 @@ export function renderAdmin(store: Store): ViewHandle {
       'Stehen 6 oder mehr Wörter auf „noch üben“, kommen keine neuen dazu.',
       brake.el,
     ),
+    settingRow('Bedienung', 'Ränder: Knöpfe links und rechts, für zwei Hände.', controlPair),
   );
   const companionSettings = el('div', 'admin__other');
   companionSettings.append(
@@ -831,7 +854,10 @@ export function renderAdmin(store: Store): ViewHandle {
       .get('runde')!
       .replaceChildren(
         big(`${data.roundMin} Min.`),
-        pills(pill(`Neue Wörter bremsen: ${data.brakeNew ? 'an' : 'aus'}`)),
+        pills(
+          pill(`Neue Wörter bremsen: ${data.brakeNew ? 'an' : 'aus'}`),
+          pill(`Bedienung: ${CONTROL_NAMES[data.controls]}`),
+        ),
       );
 
     const pending = MODES.filter((m) =>
@@ -940,6 +966,7 @@ export function renderAdmin(store: Store): ViewHandle {
     tutorials.speak.setSelected(!data.tutorialDone);
     tutorials.listen.setSelected(!data.listenTutorialDone);
     brake.setSelected(data.brakeNew);
+    controlTiles.forEach((tile, c) => tile.setSelected(data.controls === c));
     flowerTiles.forEach((tile, f: Flower) => tile.setSelected(data.enabledFlowers.includes(f)));
     duration.set(data.roundMin, ROUND_MIN_LOWEST, ROUND_MIN_HIGHEST);
     // B-114: ohne Samen ist der Garten aus – die Regler sind dann gesperrt

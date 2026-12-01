@@ -81,7 +81,7 @@ test.describe('B-114 Reiter „Samen“', () => {
     // B-90: Karten statt Reiter – „Garten“ ist die vierte Karte (B-127)
     await expect(page.locator('.admin__card-title')).toHaveText([
       'Wörter',
-      'Runde',
+      'Lernrunde',
       'Begleiter',
       'Garten',
       'Kinder',

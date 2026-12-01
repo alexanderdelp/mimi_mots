@@ -33,6 +33,7 @@ import {
   type AppData,
   type Child,
   type ChildData,
+  type Controls,
   type Mode,
   type Settings,
 } from './storage';
@@ -88,6 +89,7 @@ export type AppEvent =
   | { type: 'gardenRemove'; index: number }
   | { type: 'toggleBrake' } // Elternbereich: Bremse für neue Wörter an/aus (B-82)
   | { type: 'roundMin'; minutes: number } // Elternbereich: Dauer einer Runde (B-93)
+  | { type: 'controls'; controls: Controls } // Elternbereich: Bedienung der Lernrunde (B-117)
   | { type: 'day' } // App wieder sichtbar: an einem neuen Tag wachen alle auf (B-65)
   | { type: 'select'; settings: Partial<Settings> } // Auswahl auf der Startansicht
   | { type: 'word'; id: string; session: Session } // nächstes Wort der Lernrunde
@@ -534,6 +536,10 @@ function step(state: AppState, event: AppEvent, today: string): AppState {
     const { minutes } = event;
     if (!isRoundMin(minutes) || minutes === state.data.roundMin) return state;
     return { ...state, data: { ...state.data, roundMin: minutes } };
+  }
+  if (event.type === 'controls' && state.view === 'admin') {
+    if (event.controls === state.data.controls) return state;
+    return { ...state, data: { ...state.data, controls: event.controls } };
   }
   if (event.type === 'toggleLanguage' && state.view === 'admin') {
     if (!canToggleLanguage(state.data, event.language)) return state;

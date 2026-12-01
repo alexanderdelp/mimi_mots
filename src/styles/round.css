@@ -452,3 +452,189 @@
     height: 56px;
   }
 }
+
+/* B-117: Bedienung „Ränder“ – zwei Hände halten das iPad, die Daumen erreichen die Ränder.
+   Links oben anhören, darunter aufdecken (Hörrunde), ganz unten der Begleiter klein; rechts oben
+   die Uhr unter dem Namen, darunter „Wusste ich“ und „Noch üben“ (gleich groß, gleich gestaltet).
+   Die Karten nehmen den Rest ein. Alle Plätze sind fest, nichts springt beim Aufdecken. */
+.view--round[data-controls='edges'] {
+  --rail: 136px;
+  --pad-x: 24px;
+  --pad-y: 16px;
+  --cards-gap: 32px;
+  --header-h: clamp(100px, 13dvh, 112px);
+  --bubble-h: 0px;
+  --card-w: min(
+    460px,
+    calc((100vw - 2 * var(--rail) - 2 * var(--pad-x) - 2 * 24px - var(--cards-gap)) / 2)
+  );
+  --card-h: min(
+    calc(100dvh - var(--header-h) - 2 * var(--pad-y) - 8px - var(--bubble-h)),
+    calc(var(--card-w) * 1.6)
+  );
+}
+
+/* Im Tutorial steht die Sprechblase unter den Karten – die Karten werden dafür kurz niedriger */
+.view--round[data-controls='edges'][data-tutorial] {
+  --bubble-h: 132px;
+}
+
+.view--round[data-controls='edges'] .round__body {
+  grid-template-columns: var(--rail) minmax(0, 1fr) var(--rail);
+  grid-template-rows: 1fr auto;
+  column-gap: 24px;
+  row-gap: 0;
+  padding: var(--pad-y) var(--pad-x);
+}
+
+.round__rail {
+  grid-row: 1 / span 2;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.round__rail--start {
+  grid-column: 1;
+}
+
+.round__rail--end {
+  grid-column: 3;
+}
+
+/* Platzhalter für das Auge beim Sprechen – so groß wie ein runder Button */
+.round__spacer {
+  flex: none;
+  width: 112px;
+  height: 112px;
+}
+
+/* Anhören oben, Aufdecken darunter – in der oberen Hälfte, gut im Griff des linken Daumens */
+.round__controls {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 40px;
+}
+
+.view--round[data-controls='edges'] .round__avatar {
+  flex: none;
+  width: 100%;
+  gap: 0;
+}
+
+.view--round[data-controls='edges'] .round__avatar .avatar {
+  max-height: none;
+}
+
+.view--round[data-controls='edges'] .round__timer {
+  position: static;
+  flex: none;
+}
+
+.view--round[data-controls='edges'] .round__cards {
+  grid-column: 2;
+  grid-row: 1;
+  gap: var(--cards-gap);
+}
+
+.view--round[data-controls='edges'] .round__rating {
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 40px;
+  height: auto;
+}
+
+.view--round[data-controls='edges'] .reveal-button {
+  position: static;
+  margin: 0;
+  width: 112px;
+  height: 112px;
+}
+
+.view--round[data-controls='edges'] .round__answer {
+  justify-content: center;
+  gap: 5dvh;
+}
+
+.view--round[data-controls='edges'] .word-card__emoji {
+  --emoji: min(38dvh, 78cqi);
+  font-size: var(--emoji);
+  height: calc(var(--emoji) * 1.15);
+}
+
+.view--round[data-controls='edges'] .tutorial-bubble {
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: start;
+  align-self: end;
+  max-width: min(720px, 100%);
+  margin-top: 16px;
+}
+
+/* Die Spitze zeigt nach links unten zum Begleiter */
+.view--round[data-controls='edges'] .tutorial-bubble::after {
+  left: -14px;
+  bottom: 24px;
+  border: 14px solid transparent;
+  border-left: 0;
+  border-right-color: var(--white);
+}
+
+/* Unscharf im Tutorial: Lautsprecher gehört zur Übersetzungskarte, das Auge zur Bildkarte */
+.view--round[data-controls='edges'] .round__controls > * {
+  transition: filter var(--transition);
+}
+
+.view--round[data-controls='edges'][data-tutorial-blur='all'] .round__controls > *,
+.view--round[data-controls='edges'][data-tutorial-blur='answer'] .speak-button,
+.view--round[data-controls='edges'][data-tutorial-blur='word'] .reveal-button {
+  filter: blur(8px);
+}
+
+/* iPhone quer: schmale Ränder, Knöpfe 64 px (Mindestmaß 44 px) */
+@media (max-height: 500px) {
+  .view--round[data-controls='edges'] {
+    --rail: 80px;
+    --pad-x: 16px;
+    --pad-y: 8px;
+    --cards-gap: 16px;
+    --header-h: 56px;
+  }
+
+  .view--round[data-controls='edges'][data-tutorial] {
+    --bubble-h: 64px;
+  }
+
+  .view--round[data-controls='edges'] .round__body {
+    column-gap: 16px;
+  }
+
+  .round__controls,
+  .view--round[data-controls='edges'] .round__rating {
+    gap: 16px;
+  }
+
+  .view--round[data-controls='edges'] .reveal-button,
+  .round__spacer {
+    width: 64px;
+    height: 64px;
+  }
+
+  .view--round[data-controls='edges'] .round__answer {
+    gap: 8px;
+  }
+
+  .view--round[data-controls='edges'] .word-card__emoji {
+    --emoji: min(calc(var(--card-h) * 0.5), 78cqi);
+  }
+
+  .view--round[data-controls='edges'] .tutorial-bubble {
+    margin-top: 8px;
+  }
+}

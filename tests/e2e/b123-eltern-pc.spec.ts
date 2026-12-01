@@ -105,7 +105,7 @@ test.describe('B-123 Elternbereich am PC', () => {
       await page.goto('./eltern');
       await expect(admin(page)).toHaveAttribute('data-layout', 'desk');
       await expect(page.locator('.admin__overview')).toHaveCount(0);
-      const titles = ['Wörter', 'Runde', 'Begleiter', 'Garten', 'Kinder', 'System'] as const;
+      const titles = ['Wörter', 'Lernrunde', 'Begleiter', 'Garten', 'Kinder', 'System'] as const;
       await expect(nav(page).locator('.admin__nav-title')).toHaveText([...titles]);
       await expect(section(page, 'Wörter')).toBeVisible();
       for (const title of titles) {
@@ -330,7 +330,7 @@ test.describe('B-123 Elternbereich am PC', () => {
         await page.goto('./eltern');
         for (const title of [
           'Wörter',
-          'Runde',
+          'Lernrunde',
           'Begleiter',
           'Garten',
           'Kinder',
