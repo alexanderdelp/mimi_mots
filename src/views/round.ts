@@ -4,6 +4,8 @@
 // der Begleiter vorher an einem Probewort, was es hier gibt (Tutorial, B-74/B-87).
 // Hörrunde (B-89): Fremdwort steht sofort da und wird abgespielt; Bild und deutsches Wort
 // deckt das Kind mit dem Auge-Button auf. Eigenes Tutorial, eigener Lernstand.
+// B-117: Bedienung „Ränder“ (je Kind im Elternbereich) – links Lautsprecher und Auge, darunter der
+// Begleiter klein; rechts die Uhr und die Bewertung untereinander; die Karten werden größer.
 import { createAudioPlayer } from '../audio';
 import { createAppHeader } from '../components/app-header';
 import { createAvatar, type Pose } from '../components/avatar';
@@ -52,10 +54,12 @@ export function renderRound(store: Store): ViewHandle {
   const language: Language = settings.language ?? 'en';
   const words = activeWords(store.getState().data, language); // B-88: ohne ausgeschaltete
   const listen = settings.mode === 'listen'; // B-89: Hörrunde
+  const edges = store.getState().data.controls === 'edges'; // B-117: Knöpfe an den Rändern
 
   const view = el('main', 'view view--round');
   view.dataset.view = 'round';
   view.dataset.mode = listen ? 'listen' : 'speak';
+  view.dataset.controls = edges ? 'edges' : 'center';
 
   // In der Kopfleiste: [×] links, Timer rechts
   const close = el('button', 'close-button');
@@ -88,7 +92,7 @@ export function renderRound(store: Store): ViewHandle {
   const german = el('p', 'word-card__de');
   card.append(emoji, german);
   const reveal = roundButton('Zeig mir das deutsche Wort', 'eye', 'reveal-button');
-  if (listen) card.append(reveal);
+  if (listen && !edges) card.append(reveal);
   reveal.addEventListener('click', () => {
     if (tutorial.active()) return; // im Tutorial fängt es jeden Tipp ab
     if (store.getState().round?.wordId) store.dispatch({ type: 'reveal' });
@@ -106,7 +110,8 @@ export function renderRound(store: Store): ViewHandle {
   );
   const foreign = el('p', 'round__foreign'); // bleibt leer bis zum Aufdecken
   foreign.lang = language;
-  answer.append(flag, foreign, speaker);
+  answer.append(flag, foreign);
+  if (!edges) answer.append(speaker);
 
   // Tipp auf den Lautsprecher: aufdecken (nur Sprechrunde) und (erneut, von vorn) vorlesen
   speaker.addEventListener('click', () => {
@@ -168,12 +173,28 @@ export function renderRound(store: Store): ViewHandle {
       timer.start();
     },
   });
-  avatarSlot.append(tutorial.bubble, avatar.el, timerSlot);
-
   // B-99: die Uhr hängt rechts unten am Begleiter (im avatarSlot) – oben rechts in der Kopfleiste
   // ist Platz für den Namen (wie auf allen Seiten)
   const body = el('div', 'round__body');
-  body.append(avatarSlot, cards, rating);
+  if (edges) {
+    // B-117: links oben anhören, darunter aufdecken (nur Hörrunde – beim Sprechen deckt der
+    // Lautsprecher auf), ganz unten der Begleiter; rechts oben die Uhr, darunter „Wusste ich“ und
+    // „Noch üben“. Die Sprechblase des Tutorials steht unter den Karten.
+    const controls = el('div', 'round__controls');
+    // beim Sprechen bleibt der Platz des Auges frei: der Lautsprecher steht in beiden Modi gleich
+    const spacer = el('div', 'round__spacer');
+    spacer.setAttribute('aria-hidden', 'true');
+    controls.append(speaker, listen ? reveal : spacer);
+    avatarSlot.append(avatar.el);
+    const left = el('div', 'round__rail round__rail--start');
+    left.append(controls, avatarSlot);
+    const right = el('div', 'round__rail round__rail--end');
+    right.append(timerSlot, rating);
+    body.append(left, cards, right, tutorial.bubble);
+  } else {
+    avatarSlot.append(tutorial.bubble, avatar.el, timerSlot);
+    body.append(avatarSlot, cards, rating);
+  }
   view.append(createAppHeader({ start: close, name: store.getState().data.name }), body);
 
   // Hörrunde: jedes neue Wort einmal abspielen (der Tipp davor war eine Nutzer-Geste). Gezählt

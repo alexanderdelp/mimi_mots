@@ -31,6 +31,10 @@ export type Mode = (typeof MODES)[number];
 
 export const MAX_BOX = 4;
 
+/** B-117: Bedienung der Lernrunde – Knöpfe in der Mitte (bisher) oder an den Rändern (zwei Hände). */
+export const CONTROLS = ['center', 'edges'] as const;
+export type Controls = (typeof CONTROLS)[number];
+
 export interface Settings {
   companion: Companion | null;
   language: Language | null;
@@ -83,6 +87,8 @@ export interface ChildData {
   enabledFlowers: Flower[];
   /** B-112: Garten des Kinds – Pflanzen und Runden bis zur nächsten Stufe. */
   garden: Garden;
+  /** B-117: Bedienung der Lernrunde (im Elternbereich umschaltbar). */
+  controls: Controls;
 }
 
 /** Ein Kind mit id (UUID) und Zeitstempeln (ISO) – später eine Zeile in der Datenbank. */
@@ -131,6 +137,7 @@ export function childDefaults(): ChildData {
     roundMin: ROUND_MIN,
     enabledFlowers: [...FLOWERS],
     garden: emptyGarden(),
+    controls: 'center',
   };
 }
 
@@ -293,6 +300,7 @@ export function sanitizeChild(raw: unknown): ChildData {
     roundMin: isRoundMin(raw.roundMin) ? raw.roundMin : ROUND_MIN, // fehlt bei älteren Daten → 5
     enabledFlowers: sanitizeFlowers(raw.enabledFlowers), // fehlt bei älteren Daten → alle
     garden: sanitizeGarden(raw.garden), // fehlt bei älteren Daten → leer
+    controls: raw.controls === 'edges' ? 'edges' : 'center', // fehlt bei älteren Daten → Mitte
   };
 }
 

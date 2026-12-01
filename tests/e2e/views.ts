@@ -65,6 +65,8 @@ interface Seed {
   name?: string | null;
   /** B-97: Begrüßung nicht gleich verlassen. */
   greeting?: boolean;
+  /** B-117: Bedienung der Lernrunde („Ränder“); sonst Mitte. */
+  controls?: 'center' | 'edges';
 }
 
 /** Uhr, Zufall, Audio-Attrappe und gespeicherter Stand – vor dem ersten Laden. */
@@ -91,6 +93,7 @@ export async function prepare(page: Page, seed?: Seed) {
       enabledLanguages: ['en', 'fr', 'ja'],
       ...(seed.tutorial ? { tutorialDone: false } : {}),
       ...(seed.listenTutorial ? { listenTutorialDone: false } : {}),
+      ...(seed.controls ? { controls: seed.controls } : {}),
       rest: {
         sleeping: seed.sleeping ?? [],
         since: '2026-10-30',
@@ -191,12 +194,12 @@ export async function adminView(page: Page) {
 }
 
 /** B-90: Seiten des Elternbereichs (je eine Karte in der Übersicht). */
-export type AdminSection = 'Wörter' | 'Garten' | 'Runde' | 'Begleiter' | 'System' | 'Kinder';
+export type AdminSection = 'Wörter' | 'Garten' | 'Lernrunde' | 'Begleiter' | 'System' | 'Kinder';
 
 const SECTION_KEY: Record<AdminSection, string> = {
   Wörter: 'woerter',
   Garten: 'garten',
-  Runde: 'runde',
+  Lernrunde: 'runde',
   Begleiter: 'begleiter',
   System: 'system',
   Kinder: 'kinder',
@@ -247,6 +250,20 @@ export const VIEWS: { name: string; seed?: Seed; open: (page: Page) => Promise<v
   { name: 'hoerrunde-verdeckt', seed: {}, open: (p) => listenView(p) },
   { name: 'hoerrunde-aufgedeckt', seed: {}, open: (p) => listenRevealedView(p) },
   { name: 'tutorial-hoeren', seed: { listenTutorial: true }, open: (p) => listenView(p) },
+  // B-117: Bedienung „Ränder“
+  { name: 'raender-verdeckt', seed: { controls: 'edges' }, open: (p) => roundView(p) },
+  { name: 'raender-aufgedeckt', seed: { controls: 'edges' }, open: (p) => revealedView(p) },
+  { name: 'raender-hoeren', seed: { controls: 'edges' }, open: (p) => listenView(p) },
+  {
+    name: 'raender-hoeren-aufgedeckt',
+    seed: { controls: 'edges' },
+    open: (p) => listenRevealedView(p),
+  },
+  {
+    name: 'raender-tutorial',
+    seed: { controls: 'edges', tutorial: true },
+    open: (p) => roundView(p),
+  },
   { name: 'abschluss', seed: {}, open: endView },
   {
     name: 'schlafseite',
@@ -256,7 +273,7 @@ export const VIEWS: { name: string; seed?: Seed; open: (page: Page) => Promise<v
   { name: 'elternbereich', seed: {}, open: adminView }, // B-90: Übersicht mit Karten
   { name: 'elternbereich-woerter', seed: {}, open: adminSectionView('Wörter') },
   { name: 'elternbereich-garten', seed: {}, open: adminSectionView('Garten') }, // B-114
-  { name: 'elternbereich-runde', seed: {}, open: adminSectionView('Runde') },
+  { name: 'elternbereich-runde', seed: {}, open: adminSectionView('Lernrunde') },
   { name: 'elternbereich-begleiter', seed: {}, open: adminSectionView('Begleiter') },
   { name: 'elternbereich-system', seed: {}, open: adminSectionView('System') },
   { name: 'elternbereich-kinder', seed: {}, open: adminSectionView('Kinder') },

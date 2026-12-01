@@ -41,8 +41,8 @@ test.describe('B-82 Bremse für neue Wörter / B-83 Reiter im Elternbereich', ()
       await expect(btn(page, 'Mots')).toBeVisible();
       await expect(btn(page, 'Tutorial sprechen')).toBeVisible();
       await expect(btn(page, 'Tutorial hören')).toBeVisible(); // B-89: je Modus
-      await openSection(page, 'Runde');
-      await expect(section(page, 'Runde')).toBeVisible();
+      await openSection(page, 'Lernrunde');
+      await expect(section(page, 'Lernrunde')).toBeVisible();
       // B-86: Auswahlkachel „Bremsen“ wie bei den Begleitern – an = lila gerahmt
       const brake = btn(page, 'Bremsen');
       await expect(brake).toHaveAttribute('aria-pressed', 'true'); // Standard: an
@@ -54,7 +54,7 @@ test.describe('B-82 Bremse für neue Wörter / B-83 Reiter im Elternbereich', ()
       expect((await stored(page)).brakeNew).toBe(false);
       await page.reload();
       await hold(page, '.app-header__icon');
-      await openSection(page, 'Runde');
+      await openSection(page, 'Lernrunde');
       await expect(btn(page, 'Bremsen')).toHaveAttribute('aria-pressed', 'false');
     },
   );

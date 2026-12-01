@@ -4,7 +4,7 @@ import { expect, test, type Page } from './fixtures';
 import { fakeNeon } from './neon';
 import { adminView, openSection, prepare, section } from './views';
 
-const ORDER = ['Wörter', 'Runde', 'Begleiter', 'Garten', 'Kinder', 'System'];
+const ORDER = ['Wörter', 'Lernrunde', 'Begleiter', 'Garten', 'Kinder', 'System'];
 const nav = (page: Page) => page.getByRole('navigation', { name: 'Bereiche' });
 
 test.describe('B-127 Reihenfolge im Elternbereich', () => {

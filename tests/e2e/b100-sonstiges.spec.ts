@@ -11,7 +11,7 @@ const minutes = (page: Page) => page.locator(`${OTHER} .admin__minutes`);
 async function openOther(page: Page) {
   await page.goto('./');
   await hold(page, '.app-header__icon');
-  await openSection(page, 'Runde');
+  await openSection(page, 'Lernrunde');
   await settle(page);
 }
 
@@ -24,7 +24,7 @@ const box = async (page: Page, selector: string): Promise<Box> =>
 async function edges(page: Page) {
   const out: Record<string, [number, number]> = {};
   const span = (a: Box, b: Box = a): [number, number] => [a.x, b.x + b.width];
-  await openSection(page, 'Runde');
+  await openSection(page, 'Lernrunde');
   out.regler = span(await box(page, `${OTHER} .admin__slider`));
   out.bremsen = span((await btn(page, 'Bremsen').boundingBox())!);
   await openSection(page, 'Begleiter');
@@ -38,7 +38,7 @@ async function edges(page: Page) {
   ); // seit B-109 in einer Zeile
   await openSection(page, 'System');
   out.version = span(await box(page, '.admin__version-text'), await box(page, '.admin__copy'));
-  await openSection(page, 'Runde');
+  await openSection(page, 'Lernrunde');
   return out;
 }
 
@@ -149,7 +149,7 @@ test.describe('B-100 Sonstiges: Flucht und Schieberegler', () => {
       await btn(page, 'Tutorial hören').click();
       await expect(btn(page, 'Tutorial sprechen')).toHaveAttribute('aria-pressed', 'true');
       await expect(btn(page, 'Tutorial hören')).toHaveAttribute('aria-pressed', 'true');
-      await openSection(page, 'Runde');
+      await openSection(page, 'Lernrunde');
       await btn(page, 'Bremsen').click();
       expectAligned(await edges(page), column);
       expect(await overflow(page)).toEqual([]);
@@ -245,7 +245,7 @@ test.describe('B-100 Sonstiges: Flucht und Schieberegler', () => {
     // nach Neuladen wieder eingestellt
     await page.reload();
     await hold(page, '.app-header__icon');
-    await openSection(page, 'Runde');
+    await openSection(page, 'Lernrunde');
     await expect(slider(page)).toHaveValue('10');
     await expect(minutes(page)).toHaveText('10 Min.');
   });
@@ -315,7 +315,7 @@ test.describe('B-100 Sonstiges: Flucht und Schieberegler', () => {
       await openOther(page);
       expect((await slider(page).boundingBox())!.height).toBeGreaterThanOrEqual(44);
       const pages = [
-        ['Runde', ['Bremsen']],
+        ['Lernrunde', ['Bremsen']],
         ['Begleiter', ['Mimi', 'Mots', 'Tutorial sprechen', 'Tutorial hören']],
       ] as const;
       for (const [title, names] of pages) {
