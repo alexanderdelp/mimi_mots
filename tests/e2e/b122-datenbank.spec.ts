@@ -267,7 +267,7 @@ test.describe('B-122 Lernstand in der Datenbank', () => {
     db.offline = false;
     db.forbidden = true;
     await btn(page, 'Jetzt abgleichen').click();
-    await expect(message(page)).toHaveText('Dieses Konto ist nicht freigegeben.');
+    await expect(message(page)).toHaveText('Diese Mail-Adresse ist nicht freigeschaltet.');
     db.forbidden = false;
     await btn(page, 'Jetzt abgleichen').click();
     await expect(message(page)).toHaveText(/^Gesichert/);

@@ -40,7 +40,7 @@ export function syncTime(iso: string, now: Date = new Date()): string {
 /** Kurzer Stand für die Karte „System“. */
 export function syncSummary(status: SyncStatus, now?: Date): string {
   if (status.phase !== 'in') return 'Account: aus';
-  if (status.problem === 'forbidden') return 'Account: nicht freigegeben';
+  if (status.problem === 'forbidden') return 'Account: nicht freigeschaltet';
   if (status.lastSyncAt && status.problem === null) {
     return `Gesichert: ${syncTime(status.lastSyncAt, now)}`;
   }
@@ -50,7 +50,7 @@ export function syncSummary(status: SyncStatus, now?: Date): string {
 /** Zustand im angemeldeten Fall. */
 export function syncState(status: SyncStatus, now?: Date): string {
   if (status.busy) return 'Gleicht ab …';
-  if (status.problem === 'forbidden') return 'Dieses Konto ist nicht freigegeben.';
+  if (status.problem === 'forbidden') return 'Diese Mail-Adresse ist nicht freigeschaltet.';
   if (status.problem !== null || !status.lastSyncAt) {
     return status.lastSyncAt
       ? `Noch nicht gesichert. Zuletzt: ${syncTime(status.lastSyncAt, now)}`
