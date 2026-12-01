@@ -79,9 +79,10 @@ test.describe('B-69 Elternbereich', () => {
     await openSection(page, 'Begleiter'); // B-83, seit B-90 Seite
     // B-94: jedes Tier einzeln wecken
     for (const name of ['Mimi', 'Mots']) {
-      await expect(btn(page, name)).toHaveAttribute('aria-pressed', 'true');
-      await btn(page, name).click();
+      // B-128: markiert = wach
       await expect(btn(page, name)).toHaveAttribute('aria-pressed', 'false');
+      await btn(page, name).click();
+      await expect(btn(page, name)).toHaveAttribute('aria-pressed', 'true');
     }
     const saved = await stored(page);
     expect(saved.rest).toMatchObject({ sleeping: [] });

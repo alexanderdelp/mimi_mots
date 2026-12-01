@@ -5,7 +5,7 @@ import { btn, hold, openSection, overflow, prepare, settle, stored } from './vie
 
 const slider = (page: Page) => page.getByRole('slider', { name: 'Rundendauer' });
 /** B-114: nur auf der Seite „Runde“ (der Garten hat eigene Regler); B-90: Seite statt Reiter. */
-const OTHER = '[role="region"][aria-label="Runde"]';
+const OTHER = '[role="region"][aria-label="Lernrunde"]'; // B-117: „Lernrunde“
 const minutes = (page: Page) => page.locator(`${OTHER} .admin__minutes`);
 
 async function openOther(page: Page) {

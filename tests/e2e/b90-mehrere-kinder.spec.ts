@@ -390,7 +390,7 @@ test.describe('B-90 Mehrere Kinder', () => {
     await expect(card(page, 'runde')).toContainText('Neue Wörter bremsen: aus');
     await expect(card(page, 'begleiter')).toContainText('Mimi wach');
     await expect(card(page, 'begleiter')).toContainText('Mots wach');
-    await expect(card(page, 'system')).toContainText(/Offline: \S+/);
+    await expect(card(page, 'system')).toContainText(/Installation: \S+/);
     await expect(card(page, 'kinder')).toContainText('Lina');
     await expect(card(page, 'kinder')).toContainText('2 Kinder');
     // keine Bewertung: keine Prozente, Sterne oder Punkte auf den Karten

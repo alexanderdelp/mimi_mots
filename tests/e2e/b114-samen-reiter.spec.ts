@@ -97,7 +97,7 @@ test.describe('B-114 Reiter „Samen“', () => {
     await expect(page.locator('.admin__garden .admin__title')).toHaveText([
       'Samen',
       'Blumen', // B-124
-      'Blume', // B-124: vorher „Aktueller Samen“
+      'Blumentyp', // B-124: vorher „Aktueller Samen“, B-128: „Blume“
       'Stufe',
       'Fortschritt',
     ]);

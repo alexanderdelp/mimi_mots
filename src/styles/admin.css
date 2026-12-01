@@ -312,6 +312,24 @@
   -webkit-user-select: text;
 }
 
+/* B-128: „Aktualisieren“ in der Zeile „Installation“ – schlicht wie der Kopier-Button, 44 px hoch */
+.admin__update {
+  flex: none;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  background: var(--white);
+  color: var(--lila-900);
+  box-shadow: inset 0 0 0 2px var(--grau-700);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.admin__update[hidden] {
+  display: none;
+}
+
 /* B-99: schlichter Kopier-Button wie die Textbuttons im Elternbereich (weiß, grauer Rahmen),
    kein lila Rundbutton; 44 px, damit die Zeile niedrig bleibt (Elternbereich) */
 .admin__copy {
