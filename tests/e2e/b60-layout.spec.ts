@@ -26,6 +26,9 @@ test.describe('B-60 Layout-Prüfung', () => {
     'runde-verdeckt',
     'runde-fr',
     'hoerrunde-aufgedeckt',
+    'raender-aufgedeckt', // B-117
+    'raender-hoeren', // B-117
+    'raender-tutorial', // B-117
     'abschluss',
     'schlafseite',
     'elternbereich', // B-90: Übersicht mit Karten

@@ -85,7 +85,7 @@ src/
   data/vocabulary.ts Wortschatz je Sprache: nur Wörter mit gewählter Aufnahme (audio-choices.json, B-84)
   views/welcome.ts   Begrüßung: Namensfrage bzw. „Hallo Lina!“ (B-97)
   views/start.ts     Auswahl Begleiter, Sprache, Modus (Sprechen/Hören)
-  views/round.ts     Lernrunde (Sprechen und Hören, B-89)
+  views/round.ts     Lernrunde (Sprechen und Hören, B-89; Bedienung Mitte oder Ränder je Kind, B-117)
   views/tutorial.ts  Tutorial der Lernrunde (B-102)
   views/end.ts       Abschluss
   views/sleep.ts     Schlafseite (beide Begleiter schlafen, B-65)

@@ -232,6 +232,18 @@ describe('B-122 applyPull', () => {
     expect(updated.updatedAt).toBe(T1);
   });
 
+  it('B-117: Bedienung kommt aus der Datenbank, fehlt sie (ältere App), gilt Mitte', () => {
+    expect(settingsOf({ ...childDefaults(), controls: 'edges' }).controls).toBe('edges');
+    const edges = remoteChild({ id: ID_A, name: 'Lina', data: { controls: 'edges' } });
+    expect(applyPull([lina], emptyOutbox(), pull({ children: [edges] })).children[0].controls).toBe(
+      'edges',
+    );
+    const old = remoteChild({ id: ID_A, name: 'Lina', data: { roundMin: 6 } });
+    expect(applyPull([lina], emptyOutbox(), pull({ children: [old] })).children[0].controls).toBe(
+      'center',
+    );
+  });
+
   it('B-123 neues Gerät: das leere Kind ohne Namen fällt weg, wenn Kinder ankommen', () => {
     const blank = child(ID_A, null);
     const applied = applyPull([blank], emptyOutbox(), pull({ children: [remoteChild()] }));

@@ -54,6 +54,7 @@ const valid = (): ChildData => ({
   roundMin: 7,
   enabledFlowers: ['peony', 'clematis'],
   garden: { plants: [{ flower: 'peony' as const, stage: 3 }], rounds: 2, need: 5 },
+  controls: 'edges',
 });
 
 /** Storage, dessen Zugriffe immer werfen (z. B. voller Speicher, privater Modus). */
@@ -99,6 +100,7 @@ describe('defaults', () => {
       roundMin: 5,
       enabledFlowers: ['sunflower', 'peony', 'clematis', 'poinsettia', 'snowstar'],
       garden: { plants: [], rounds: 0, need: 3 },
+      controls: 'center',
     });
   });
 
@@ -725,5 +727,67 @@ describe('Ohne Italienisch (B-118)', () => {
       'en',
       'fr',
     ]);
+  });
+});
+
+describe('Bedienung (B-117)', () => {
+  // gespeicherter Stand von Version 1.5.0 – so, wie er auf dem iPad liegt (ohne `controls`)
+  const v150 = JSON.stringify({
+    version: 2,
+    activeChildId: ID,
+    children: [
+      {
+        id: ID,
+        createdAt: '2026-11-20T08:00:00.000Z',
+        updatedAt: '2026-11-30T18:00:00.000Z',
+        name: 'Lina',
+        settings: { companion: 'mimi', language: 'fr', mode: 'listen' },
+        progress: {
+          en: {},
+          fr: { katze: { box: 3, seen: 6, lastSeenAt: '2026-11-30T17:55:00.000Z' } },
+          ja: {},
+        },
+        listenProgress: {
+          en: {},
+          fr: { hund: { box: 1, seen: 2, lastSeenAt: '2026-11-30T17:58:00.000Z' } },
+          ja: {},
+        },
+        rest: { sleeping: [], since: null },
+        enabledLanguages: ['en', 'fr'],
+        tutorialDone: true,
+        listenTutorialDone: true,
+        brakeNew: true,
+        disabledWords: { en: [], fr: ['apfel'], ja: [] },
+        roundMin: 6,
+        enabledFlowers: ['sunflower', 'poinsettia'],
+        garden: { plants: [{ flower: 'poinsettia', stage: 2 }], rounds: 1, need: 3 },
+      },
+    ],
+  });
+
+  it('AT-117.1: ältere Daten ohne Bedienung → Mitte, sonst bleibt alles erhalten', () => {
+    localStorage.setItem(STORAGE_KEY, v150);
+    const data = load(localStorage, NOW);
+    const child = activeChild(data);
+    const { controls, ...rest } = child;
+    expect(controls).toBe('center');
+    expect(rest).toEqual(JSON.parse(v150).children[0]);
+  });
+
+  it('gespeicherte Bedienung bleibt, Ungültiges wird Mitte', () => {
+    expect(sanitizeChild(valid()).controls).toBe('edges');
+    expect(sanitizeChild({ ...valid(), controls: 'center' }).controls).toBe('center');
+    for (const bad of [null, 'links', 42, true, {}]) {
+      expect(sanitizeChild({ ...valid(), controls: bad }).controls).toBe('center');
+    }
+  });
+
+  it('Umschalten nur im Elternbereich, gespeichert je Kind', () => {
+    const store = createRealStore(sanitize(JSON.parse(v150), NOW)!, false, () => NOW);
+    store.dispatch({ type: 'controls', controls: 'edges' });
+    expect(store.getState().data.controls).toBe('center'); // außerhalb des Elternbereichs nicht
+    store.dispatch({ type: 'admin' });
+    store.dispatch({ type: 'controls', controls: 'edges' });
+    expect(store.getState().data.controls).toBe('edges');
   });
 });
