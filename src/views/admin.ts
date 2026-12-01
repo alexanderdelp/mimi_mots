@@ -52,7 +52,7 @@ import { copyText } from '../components/copy-text';
 import { enableDragMove } from '../components/drag-move';
 import { newId } from '../uuid';
 import { VERSION_LABEL } from '../version';
-import { offlineLabel, readOfflineInfo } from '../offline';
+import { applyUpdate, checkForUpdate, offlineLabel, readOfflineInfo } from '../offline';
 import type { ViewHandle } from './view';
 
 /** Zeilen der Übersicht: noch nie dran (null), dann Stufe 0 (noch üben) bis 4 (sicher). */
@@ -216,10 +216,11 @@ function picture(src: string): HTMLImageElement {
 
 /** Zeile einer Einstellungsseite (Runde, Begleiter, System, Garten): Titel und kurze Erklärung links, Bedienelement rechts in der
  *  festen Spalte (B-100). */
-function settingRow(title: string, hint: string, button: HTMLElement): HTMLElement {
+function settingRow(title: string, hint: string | null, button: HTMLElement): HTMLElement {
   const row = el('section', 'admin__setting');
   const label = el('div', 'admin__label');
-  label.append(el('span', 'admin__title', title), el('span', 'admin__hint', hint));
+  label.append(el('span', 'admin__title', title));
+  if (hint) label.append(el('span', 'admin__hint', hint)); // B-128: manche Zeilen ohne Erklärung
   row.append(label, button);
   return row;
 }
@@ -262,12 +263,26 @@ function offlineRow(onLabel?: (label: string) => void): { el: HTMLElement; stop(
   const row = el('section', 'admin__setting admin__setting--offline');
   const value = el('span', 'admin__offline');
   const text = el('span', 'admin__offline-text', '…');
-  value.append(text);
-  row.append(el('span', 'admin__title', 'Offline'), value);
+  // B-128: Knopf, sobald eine neue Version fertig geladen ist und wartet
+  const updateButton = el('button', 'admin__update', 'Aktualisieren');
+  updateButton.type = 'button';
+  updateButton.hidden = true;
+  updateButton.addEventListener('click', () => {
+    updateButton.disabled = true;
+    void applyUpdate().then((started) => {
+      if (!started) updateButton.disabled = false;
+    });
+  });
+  value.append(text, updateButton);
+  row.append(el('span', 'admin__title', 'Installation'), value); // B-128: früher „Offline“
+  void checkForUpdate();
   let stopped = false;
   const update = async () => {
-    const label = offlineLabel(await readOfflineInfo());
-    if (stopped || text.textContent === label) return;
+    const info = await readOfflineInfo();
+    if (stopped) return;
+    updateButton.hidden = !info.waiting;
+    const label = offlineLabel(info);
+    if (text.textContent === label) return;
     text.textContent = label;
     onLabel?.(label); // B-90: auch die Karte „System“
   };
@@ -486,7 +501,7 @@ export function renderAdmin(store: Store): ViewHandle {
   };
 
   // Seiten „Begleiter“ und „Runde“ (früher „Sonstiges“)
-  // B-94: jedes Tier einzeln – Auswahlkachel wie „Bremsen“, gewählt = schläft (ohne Avatare)
+  // B-94: jedes Tier einzeln – Auswahlkachel wie „Bremsen“ (ohne Avatare); seit B-128 gewählt = wach
   const sleepers = new Map(
     COMPANIONS.map((c) => {
       const tile = createChoiceTile({
@@ -698,21 +713,10 @@ export function renderAdmin(store: Store): ViewHandle {
     plantsRow,
     // eingerückt: gelten für die unter „Blumen“ markierte Blume
     ...[
-      settingRow(
-        'Blume',
-        'Gilt für die markierte Blume. Ganz links = entfernen.',
-        currentFlower.el,
-      ),
-      settingRow(
-        'Stufe',
-        'Blüht die letzte, kommt nach der nächsten Runde ein neuer Samen.',
-        currentStage.el,
-      ),
-      settingRow(
-        'Fortschritt',
-        'Runden bis zur nächsten Stufe – nur für die zuletzt gepflanzte.',
-        currentRounds.el,
-      ),
+      // B-128: kürzer – „Blumentyp“ und „Stufe“ ohne Erklärung
+      settingRow('Blumentyp', null, currentFlower.el),
+      settingRow('Stufe', null, currentStage.el),
+      settingRow('Fortschritt', 'Runden bis zur nächsten Stufe', currentRounds.el),
     ].map((row) => {
       row.classList.add('admin__setting--sub');
       return row;
@@ -737,16 +741,18 @@ export function renderAdmin(store: Store): ViewHandle {
   );
   const companionSettings = el('div', 'admin__other');
   companionSettings.append(
-    settingRow('Schlafen', 'Markiert = schläft bis morgen. Tippen schaltet um.', sleep),
-    settingRow('Tutorial', 'Markiert = kommt beim nächsten Mal. Tippen schaltet um.', tutorialPair),
+    // B-128: „Wach“ statt „Schlafen“ – markiert = wach
+    settingRow('Wach', null, sleep),
+    settingRow('Tutorial', 'Markiert = kommt beim nächsten Mal', tutorialPair),
   );
   const deviceSettings = el('div', 'admin__other');
   // B-98: Stand der installierten App (Version · Commit · Build-Datum)
-  deviceSettings.append(versionRow(), offline.el);
+  // B-128: Reihenfolge Account, Installation, Version (Account folgt unten als erste Zeile)
+  deviceSettings.append(offline.el, versionRow());
   // B-122: Anmelden und Abgleich mit der Datenbank
   const sync = getSync();
   const backup = sync ? syncRow(sync) : null;
-  if (backup) deviceSettings.append(backup.el);
+  if (backup) deviceSettings.prepend(backup.el);
   const unsubscribeSync = sync?.subscribe(() => {
     if (section === null) renderCards();
   });
@@ -878,7 +884,7 @@ export function renderAdmin(store: Store): ViewHandle {
     cardBodies
       .get('system')!
       .replaceChildren(
-        big(`Offline: ${status}`),
+        big(`Installation: ${status}`),
         small([...rest, `Version ${VERSION_LABEL.split(' · ')[0]}`].join(' · ')),
         ...(sync ? [small(syncSummary(sync.status()))] : []),
       );
@@ -962,7 +968,7 @@ export function renderAdmin(store: Store): ViewHandle {
     }
     if (section === 'kinder') renderChildren();
 
-    sleepers.forEach((tile, c) => tile.setSelected(data.rest.sleeping.includes(c)));
+    sleepers.forEach((tile, c) => tile.setSelected(!data.rest.sleeping.includes(c)));
     tutorials.speak.setSelected(!data.tutorialDone);
     tutorials.listen.setSelected(!data.listenTutorialDone);
     brake.setSelected(data.brakeNew);

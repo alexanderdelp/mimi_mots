@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { offlineLabel, type OfflineInfo } from '../src/offline';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { applyUpdate, checkForUpdate, offlineLabel, type OfflineInfo } from '../src/offline';
 
 const ready: OfflineInfo = {
   supported: true,
@@ -57,5 +57,52 @@ describe('B-120 offlineLabel (AT-120.4)', () => {
 
   it('Browser ohne Service Worker', () => {
     expect(offlineLabel({ ...ready, supported: false })).toBe('Nicht möglich (Browser)');
+  });
+});
+
+describe('B-128 Update auf Knopfdruck (AT-128.4)', () => {
+  /** Service Worker der Seite als Attrappe: Registrierung mit oder ohne wartende Version. */
+  function fakeSw(waiting: { postMessage: (m: unknown) => void } | null) {
+    const listeners: (() => void)[] = [];
+    const reg = { waiting, update: vi.fn(() => Promise.resolve()) };
+    vi.stubGlobal('navigator', {
+      serviceWorker: {
+        getRegistration: () => Promise.resolve(reg),
+        addEventListener: (type: string, fn: () => void) => {
+          if (type === 'controllerchange') listeners.push(fn);
+        },
+      },
+    });
+    return { reg, change: () => listeners.forEach((fn) => fn()) };
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('wartende Version übernimmt per SKIP_WAITING, danach wird neu geladen', async () => {
+    const posted: unknown[] = [];
+    const sw = fakeSw({ postMessage: (m) => posted.push(m) });
+    const reload = vi.fn();
+    expect(await applyUpdate(reload)).toBe(true);
+    expect(posted).toEqual([{ type: 'SKIP_WAITING' }]);
+    expect(reload).not.toHaveBeenCalled(); // erst, wenn die neue Version die Seite übernimmt
+    sw.change();
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('ohne wartende Version passiert nichts', async () => {
+    fakeSw(null);
+    const reload = vi.fn();
+    expect(await applyUpdate(reload)).toBe(false);
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('sucht nach einer neuen Version und verträgt Fehler (offline)', async () => {
+    const sw = fakeSw(null);
+    await checkForUpdate();
+    expect(sw.reg.update).toHaveBeenCalledOnce();
+    sw.reg.update.mockImplementation(() => Promise.reject(new Error('offline')));
+    await expect(checkForUpdate()).resolves.toBeUndefined();
   });
 });

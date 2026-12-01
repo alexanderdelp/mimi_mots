@@ -1,4 +1,5 @@
-// B-120: Service Worker anmelden und seinen Zustand für die Zeile „Offline“ im Elternbereich lesen.
+// B-120: Service Worker anmelden und seinen Zustand für die Zeile „Offline“ (seit B-128
+// „Installation“) im Elternbereich lesen; B-128: Update auf Knopfdruck.
 // Grund: Auf dem iPad startete die installierte App ohne Internet nicht. Die Zeile zeigt direkt auf
 // dem Gerät, ob die App offline bereit ist, statt dass man raten muss.
 
@@ -107,4 +108,24 @@ export async function readOfflineInfo(): Promise<OfflineInfo> {
     info.error = error instanceof Error ? error.message : String(error);
   }
   return info;
+}
+
+/** B-128: beim Öffnen der Seite „System“ nachsehen, ob es eine neue Version gibt – die installierte
+ *  App bleibt auf dem iPad oft lange offen und fragt sonst selten nach. */
+export async function checkForUpdate(): Promise<void> {
+  try {
+    await (await navigator.serviceWorker?.getRegistration())?.update();
+  } catch {
+    // offline oder gesperrt: dann eben beim nächsten Mal
+  }
+}
+
+/** B-128: Knopf „Aktualisieren“ – die wartende Version übernimmt sofort, danach lädt die Seite neu.
+ *  Liefert false, wenn keine Version wartet. */
+export async function applyUpdate(reload: () => void = () => location.reload()): Promise<boolean> {
+  const waiting = (await navigator.serviceWorker?.getRegistration())?.waiting;
+  if (!waiting) return false;
+  navigator.serviceWorker.addEventListener('controllerchange', reload, { once: true });
+  waiting.postMessage({ type: 'SKIP_WAITING' });
+  return true;
 }
