@@ -27,7 +27,7 @@ test.describe('B-120 Offline-Anzeige im Elternbereich', () => {
     await page.reload();
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);
     await openOther(page);
-    await expect(page.getByText('Offline', { exact: true })).toBeVisible();
+    await expect(page.getByText('Installation', { exact: true })).toBeVisible(); // seit B-128
     const n = await precached(page);
     expect(n).toBeGreaterThan(100);
     await expect(label(page)).toHaveText(new RegExp(`^Bereit · ${n} Dateien`));

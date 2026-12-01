@@ -22,8 +22,9 @@ test.describe('B-94 Tiere einzeln wecken und schlafen legen', () => {
       ).toHaveCount(0); // B-90: nur die Kinderkacheln
       const mimi = btn(page, 'Mimi');
       const mots = btn(page, 'Mots');
-      await expect(mimi).toHaveAttribute('aria-pressed', 'true');
-      await expect(mots).toHaveAttribute('aria-pressed', 'false');
+      // B-128: markiert = wach (früher: markiert = schläft)
+      await expect(mimi).toHaveAttribute('aria-pressed', 'false');
+      await expect(mots).toHaveAttribute('aria-pressed', 'true');
       const a = (await mimi.boundingBox())!;
       const b = (await mots.boundingBox())!;
       expect(a.width).toBeCloseTo(b.width, 0);
@@ -33,7 +34,7 @@ test.describe('B-94 Tiere einzeln wecken und schlafen legen', () => {
       expect(await overflow(page)).toEqual([]);
       // nach dem Umschalten gleich breit wie vorher
       await mimi.click();
-      await expect(mimi).toHaveAttribute('aria-pressed', 'false');
+      await expect(mimi).toHaveAttribute('aria-pressed', 'true');
       expect((await mimi.boundingBox())!.width).toBeCloseTo(a.width, 0);
     },
   );
@@ -46,8 +47,9 @@ test.describe('B-94 Tiere einzeln wecken und schlafen legen', () => {
     await openOther(page);
 
     await btn(page, 'Mots').click();
-    await expect(btn(page, 'Mots')).toHaveAttribute('aria-pressed', 'true');
-    await expect(btn(page, 'Mimi')).toHaveAttribute('aria-pressed', 'false');
+    // B-128: markiert = wach
+    await expect(btn(page, 'Mots')).toHaveAttribute('aria-pressed', 'false');
+    await expect(btn(page, 'Mimi')).toHaveAttribute('aria-pressed', 'true');
     expect((await stored(page)).rest).toEqual({ sleeping: ['mots'], since: '2026-10-30' });
 
     // ein Tier schläft → Startseite, es ist ausgegraut mit Schlafbild, das andere vorgewählt

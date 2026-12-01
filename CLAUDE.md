@@ -98,6 +98,7 @@ src/
   views/view.ts      Typ ViewHandle
   sync/              Abgleich mit Neon (B-122): merge.ts, api.ts, sync.ts, index.ts
   version.ts         Versionszeile für den Elternbereich (B-98)
+  offline.ts         Service Worker anmelden, Zeile „Installation“, Update auf Knopfdruck (B-120/B-128)
   components/        app-header.ts, avatar.ts, choice-tile.ts, copy-text.ts, fit-text.ts,
                      drag-move.ts, icons.ts, long-press.ts, timer-dial.ts
   styles/            tokens.css, base.css, components.css, je Ansicht welcome/start/round/end/
