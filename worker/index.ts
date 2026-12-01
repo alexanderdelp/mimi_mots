@@ -153,5 +153,37 @@ async function route(request: Request, env: Env): Promise<Response> {
   if (isParentPath(pathname) || pathname === '/index.html') {
     return env.ASSETS.fetch(new Request(new URL('/', request.url), request));
   }
-  return env.ASSETS.fetch(request);
+  const response = await env.ASSETS.fetch(request);
+  if (response.status === 404 && STALE_ENTRY.test(pathname)) {
+    return (await currentEntry(request, env)) ?? response;
+  }
+  return response;
+}
+
+/** B-130: Hauptskript bzw. -stil der App (Name mit Hash, ändert sich mit jeder Version). */
+const STALE_ENTRY = /^\/assets\/index-[\w-]+\.(js|css)$/;
+
+/**
+ * B-130: Eine installierte App kann noch eine alte Startseite aus ihrem Cache zeigen, deren
+ * Hauptskript es auf dem Server nicht mehr gibt (gesehen auf iOS 15: weißer Bildschirm, die neue
+ * Version übernimmt nie). Statt 404 gibt es dann Skript bzw. Stil der aktuellen Version – die
+ * Startseite ist in jeder Version gleich (`<div id="app">`), die App läuft und holt sich die neue
+ * Version. Nicht zwischenspeichern: unter dem alten Namen liegt kein fester Inhalt.
+ */
+async function currentEntry(request: Request, env: Env): Promise<Response | null> {
+  const url = new URL(request.url);
+  const ext = url.pathname.endsWith('.css') ? 'css' : 'js';
+  const page = await env.ASSETS.fetch(new Request(new URL('/', url)));
+  if (!page.ok) return null;
+  const html = await page.text();
+  const name =
+    ext === 'js'
+      ? /<script[^>]*src="(\/assets\/index-[\w-]+\.js)"/.exec(html)
+      : /<link[^>]*href="(\/assets\/index-[\w-]+\.css)"/.exec(html);
+  if (!name || name[1] === url.pathname) return null;
+  const asset = await env.ASSETS.fetch(new Request(new URL(name[1], url), request));
+  if (!asset.ok) return null;
+  const out = new Response(asset.body, asset);
+  out.headers.set('cache-control', 'no-store');
+  return out;
 }
