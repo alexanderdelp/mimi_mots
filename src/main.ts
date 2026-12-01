@@ -137,6 +137,9 @@ function start(app: HTMLElement) {
   if (isParentPath(location.pathname)) store.dispatch({ type: 'admin' });
   showView(store.getState().view);
   showOverlay();
+  // B-129: gestartet – der Notausgang in index.html bleibt aus (bzw. verschwindet wieder)
+  document.documentElement.setAttribute('data-started', '');
+  document.getElementById('rescue')?.remove();
 }
 
 const app = document.querySelector<HTMLDivElement>('#app');
