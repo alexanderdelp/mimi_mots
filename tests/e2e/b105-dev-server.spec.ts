@@ -39,7 +39,7 @@ test.describe('B-105 App im Dev-Server', () => {
   test('AT-105.2: Elternbereich zeigt die Versionszeile', async ({ page }) => {
     await page.goto(url);
     await hold(page, '.app-header__icon');
-    await openSection(page, 'Gerät');
+    await openSection(page, 'System');
     // lokal steht der Branch zwischen Version und Commit (B-115)
     await expect(page.locator('.admin__version-text')).toHaveText(
       /^\d+\.\d+\.\d+ · \S+ · ([0-9a-f]{7}|unbekannt) · \d{2}\.\d{2}\.\d{4}$/,

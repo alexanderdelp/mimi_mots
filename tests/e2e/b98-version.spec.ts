@@ -9,7 +9,7 @@ const FORMAT = /^\d+\.\d+\.\d+ · ([0-9a-f]{7}|unbekannt) · \d{2}\.\d{2}\.\d{4}
 async function openDevice(page: Page) {
   await page.goto('./');
   await hold(page, '.app-header__icon');
-  await openSection(page, 'Gerät');
+  await openSection(page, 'System');
   await settle(page);
 }
 

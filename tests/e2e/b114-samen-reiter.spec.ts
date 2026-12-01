@@ -78,14 +78,14 @@ test.describe('B-114 Reiter „Samen“', () => {
     await prepareGarden(page);
     await page.goto('./');
     await hold(page, '.app-header__icon');
-    // B-90: Karten statt Reiter – „Garten“ ist die zweite Karte
+    // B-90: Karten statt Reiter – „Garten“ ist die vierte Karte (B-127)
     await expect(page.locator('.admin__card-title')).toHaveText([
       'Wörter',
-      'Garten',
       'Runde',
       'Begleiter',
-      'Gerät',
+      'Garten',
       'Kinder',
+      'System',
     ]);
     await openSection(page, 'Begleiter');
     await expect(page.locator('.admin__other:visible .admin__title')).not.toContainText(['Samen']);

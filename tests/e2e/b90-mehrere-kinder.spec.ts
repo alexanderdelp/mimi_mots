@@ -376,11 +376,11 @@ test.describe('B-90 Mehrere Kinder', () => {
     await expect(btn(page, 'Neues Kind')).toBeEnabled();
     await expect(page.locator('.admin__card-title')).toHaveText([
       'Wörter',
-      'Garten',
       'Runde',
       'Begleiter',
-      'Gerät',
+      'Garten',
       'Kinder',
+      'System',
     ]);
     await expect(card(page, 'woerter')).toContainText('Französisch');
     await expect(card(page, 'woerter')).toContainText('Sprechen 2, Hören 0');
@@ -390,7 +390,7 @@ test.describe('B-90 Mehrere Kinder', () => {
     await expect(card(page, 'runde')).toContainText('Neue Wörter bremsen: aus');
     await expect(card(page, 'begleiter')).toContainText('Mimi wach');
     await expect(card(page, 'begleiter')).toContainText('Mots wach');
-    await expect(card(page, 'geraet')).toContainText(/Offline: \S+/);
+    await expect(card(page, 'system')).toContainText(/Offline: \S+/);
     await expect(card(page, 'kinder')).toContainText('Lina');
     await expect(card(page, 'kinder')).toContainText('2 Kinder');
     // keine Bewertung: keine Prozente, Sterne oder Punkte auf den Karten
@@ -406,11 +406,11 @@ test.describe('B-90 Mehrere Kinder', () => {
     await admin(page);
     for (const [key, title] of [
       ['woerter', 'Wörter'],
-      ['garten', 'Garten'],
       ['runde', 'Runde'],
       ['begleiter', 'Begleiter'],
-      ['geraet', 'Gerät'],
+      ['garten', 'Garten'],
       ['kinder', 'Kinder'],
+      ['system', 'System'],
     ] as [string, AdminSection][]) {
       await card(page, key).click();
       await expect(section(page, title)).toBeVisible();
@@ -488,7 +488,7 @@ test.describe('B-90 Mehrere Kinder', () => {
       for (const kid of await page.locator('.admin__kid, .admin__add-kid').all()) {
         expect((await kid.boundingBox())!.height).toBeGreaterThanOrEqual(minSize(88));
       }
-      for (const title of ['Wörter', 'Garten', 'Runde', 'Begleiter', 'Gerät', 'Kinder'] as const) {
+      for (const title of ['Wörter', 'Runde', 'Begleiter', 'Garten', 'Kinder', 'System'] as const) {
         await openSection(page, title);
         await settle(page);
         expect(await overflow(page), title).toEqual([]);

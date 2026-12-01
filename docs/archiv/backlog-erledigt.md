@@ -645,3 +645,9 @@ Erledigte Aufgaben aus `backlog.md` samt Akzeptanztests und Notizen, wörtlich w
   - AT-125.4 Sonst unverändert: `/api/*`, `/eltern` und Assets wie bisher; lokal (localhost über http, `wrangler dev`) keine Umleitung und kein HSTS.
   - Geprüft per Unit-Test (`tests/worker.test.ts`, `tests/deploy-workflow.test.ts`) und live nach dem Ausliefern mit `npm run check:https` (ohne Host: Produktion und Integration; sonst die übergebenen Hosts). Kein Playwright-Test: die E2E-Tests laufen gegen den lokalen Vite-Server ohne Worker.
   - Freigegeben 2026-11-30 („Gleich in Produktion“, die Daten der alten http-App bleiben unberührt im Speicher), auf der Vorschau live geprüft, Version 1.4.0; Prüfung in `tests/worker.test.ts`, `tests/deploy-workflow.test.ts` und `npm run check:https`.
+- [x] **B-127 Elternbereich neu ordnen** (Wunsch 2026-12-01): Reihenfolge der Bereiche Wörter, Runde, Begleiter, Garten, Kinder, System. „Gerät“ heißt jetzt „System“, die Zeile „Sichern“ darauf „Account“ (auch auf der Karte: „Account: aus“). Hinweis bei fehlender Freigabe: „Diese Mail-Adresse ist nicht freigeschaltet.“
+  - AT-127.1: Die Karten der Übersicht stehen in der Reihenfolge Wörter, Runde, Begleiter, Garten, Kinder, System; „Gerät“ kommt nicht mehr vor.
+  - AT-127.2: Am PC zeigt die Seitenleiste dieselbe Reihenfolge.
+  - AT-127.3: Die Seite „System“ hat die Zeile „Account“ (kein „Sichern“); ohne Anmeldung zeigt die Karte „Account: aus“.
+  - AT-127.4: Ist die Mail-Adresse nicht freigeschaltet, steht dort „Diese Mail-Adresse ist nicht freigeschaltet.“ (in AT-122.7 geprüft).
+  - Abgenommen 2026-12-01 auf der Vorschau, Version 1.5.0; Tests in `tests/e2e/b127-elternmenue.spec.ts` (AT-127.4 in AT-122.7). Dazu: nur noch eine Mail-Adresse in `allowed_emails`, alte Vorschauen gemergter Branches gelöscht.

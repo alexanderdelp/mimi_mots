@@ -1,5 +1,5 @@
 /**
- * B-122: Zeile „Sichern“ auf der Seite „Gerät“ im Elternbereich – anmelden mit Code per Mail,
+ * B-122: Zeile „Sichern“ auf der Seite „Gerät“ (B-127: „Account“ auf der Seite „System“) im Elternbereich – anmelden mit Code per Mail,
  * Stand des Abgleichs, abmelden. Das Kind sieht davon nichts.
  */
 import type { Sync, SyncStatus } from '../sync/sync';
@@ -37,20 +37,20 @@ export function syncTime(iso: string, now: Date = new Date()): string {
   return `${at.toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' })} ${time}`;
 }
 
-/** Kurzer Stand für die Karte „Gerät“. */
+/** Kurzer Stand für die Karte „System“. */
 export function syncSummary(status: SyncStatus, now?: Date): string {
-  if (status.phase !== 'in') return 'Sichern: aus';
-  if (status.problem === 'forbidden') return 'Sichern: nicht freigegeben';
+  if (status.phase !== 'in') return 'Account: aus';
+  if (status.problem === 'forbidden') return 'Account: nicht freigeschaltet';
   if (status.lastSyncAt && status.problem === null) {
     return `Gesichert: ${syncTime(status.lastSyncAt, now)}`;
   }
-  return 'Sichern: noch nicht gesichert';
+  return 'Account: noch nicht gesichert';
 }
 
 /** Zustand im angemeldeten Fall. */
 export function syncState(status: SyncStatus, now?: Date): string {
   if (status.busy) return 'Gleicht ab …';
-  if (status.problem === 'forbidden') return 'Dieses Konto ist nicht freigegeben.';
+  if (status.problem === 'forbidden') return 'Diese Mail-Adresse ist nicht freigeschaltet.';
   if (status.problem !== null || !status.lastSyncAt) {
     return status.lastSyncAt
       ? `Noch nicht gesichert. Zuletzt: ${syncTime(status.lastSyncAt, now)}`
@@ -62,7 +62,7 @@ export function syncState(status: SyncStatus, now?: Date): string {
 export function syncRow(sync: Sync): { el: HTMLElement; stop(): void } {
   const row = el('section', 'admin__setting admin__setting--sync');
   const label = el('div', 'admin__label');
-  const title = el('span', 'admin__title', 'Sichern');
+  const title = el('span', 'admin__title', 'Account');
   const hint = el('span', 'admin__hint');
   label.append(title, hint);
   const control = el('div', 'admin__sync');
