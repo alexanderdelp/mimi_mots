@@ -671,3 +671,4 @@ Erledigte Aufgaben aus `backlog.md` samt Akzeptanztests und Notizen, wörtlich w
   - AT-129.1: Startet die App, erscheint auch nach 10 s kein „Reparieren“.
   - AT-129.2: Lädt das Hauptskript nicht, erscheint nach 8 s „Mimi & Mots startet nicht.“ mit „Reparieren“ (≥ 88 px hoch) und dem Fehlertext; „Reparieren“ leert den Cache, lädt neu, die App startet mit demselben Kind und Lernstand.
   - AT-129.3 (Unit, Worker): `/index.html` liefert die Startseite ohne Umleitung.
+  - Freigegeben 2026-12-01 („Ja, Produktion“), Version 1.7.1; Lint, Unit 876, E2E 913 grün.
