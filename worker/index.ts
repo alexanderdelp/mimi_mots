@@ -148,7 +148,9 @@ async function route(request: Request, env: Env): Promise<Response> {
   }
   if (pathname.startsWith('/api/')) return new Response('not found', { status: 404 });
   // B-123: /eltern ist dieselbe App (öffnet den Elternbereich direkt) – Startseite ausliefern
-  if (isParentPath(pathname)) {
+  // B-129: /index.html ebenso direkt (statt 307 auf /) – der Service Worker speichert diese Adresse;
+  // eine umgeleitete Antwort lehnt Safari beim Öffnen der App ab (weißer Bildschirm)
+  if (isParentPath(pathname) || pathname === '/index.html') {
     return env.ASSETS.fetch(new Request(new URL('/', request.url), request));
   }
   return env.ASSETS.fetch(request);
