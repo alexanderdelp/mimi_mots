@@ -42,7 +42,7 @@ export function offlineLabel(info: OfflineInfo): string {
   const parts = [info.controlled ? 'Bereit' : 'Vollständig', files];
   if (info.installing) parts.push('Update lädt');
   else if (info.waiting) parts.push('Update wartet');
-  else if (info.installFailed) parts.push('Update pausiert');
+  else if (info.installFailed) parts.push('Update unterbrochen, neuer Versuch beim nächsten Start');
   if (info.persisted === false) parts.push('nicht dauerhaft');
   return parts.join(' · ');
 }

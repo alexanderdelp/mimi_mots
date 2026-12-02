@@ -6,6 +6,8 @@
 //   test.use({ greeting: true }) oder per Seed `greeting: true` (views.ts);
 // - Mimi und Mots tragen keine Weihnachtsmütze (B-121), egal in welchem Monat die Tests laufen –
 //   mit Mütze test.use({ xmas: true }), nach dem echten Datum (bzw. page.clock) mit { xmas: null };
+// - Tutorials sind eingeschaltet (in der App seit B-132 vorerst aus) – wie in der App mit
+//   test.use({ tutorials: false });
 // - Audio bleibt still und lädt nichts (silentMedia, unten) – Tests mit Blick auf die Aufrufe
 //   schreiben sie mit fakeMedia (helpers.ts) mit.
 // Tutorial und Name wirken nur beim ersten Lesen des Speichers durch die App – gespeichert wird
@@ -22,13 +24,22 @@ export const test = base.extend<{
   childName: string | null;
   greeting: boolean;
   xmas: boolean | null;
+  tutorials: boolean;
 }>({
   tutorial: [false, { option: true }],
   childName: ['Lina', { option: true }],
   greeting: [false, { option: true }],
   xmas: [false, { option: true }],
-  page: async ({ page, tutorial, childName, greeting, xmas }, use) => {
+  tutorials: [true, { option: true }],
+  page: async ({ page, tutorial, childName, greeting, xmas, tutorials }, use) => {
     await silentMedia(page);
+    // B-132: Tutorials sind in der App vorerst aus; die Tests prüfen sie eingeschaltet, außer mit
+    // test.use({ tutorials: false })
+    if (tutorials) {
+      await page.addInitScript(() => {
+        (window as unknown as { __tutorials: boolean }).__tutorials = true;
+      });
+    }
     if (xmas !== null) {
       await page.addInitScript((on) => {
         (window as unknown as { __xmas: boolean }).__xmas = on;

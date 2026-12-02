@@ -430,6 +430,13 @@ describe('Avatar in der Lernrunde (B-24)', () => {
 });
 
 describe('Tutorial (B-74)', () => {
+  // B-132: Tutorials sind vorerst aus – diese Tests prüfen sie eingeschaltet
+  beforeEach(() => {
+    (globalThis as { __tutorials?: boolean }).__tutorials = true;
+  });
+  afterEach(() => {
+    delete (globalThis as { __tutorials?: boolean }).__tutorials;
+  });
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
