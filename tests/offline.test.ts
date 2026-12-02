@@ -23,7 +23,7 @@ describe('B-120 offlineLabel (AT-120.4)', () => {
     expect(offlineLabel({ ...ready, installing: true })).toBe('Bereit · 236 Dateien · Update lädt');
     expect(offlineLabel({ ...ready, waiting: true })).toBe('Bereit · 236 Dateien · Update wartet');
     expect(offlineLabel({ ...ready, installFailed: true })).toBe(
-      'Bereit · 236 Dateien · Update pausiert',
+      'Bereit · 236 Dateien · Update unterbrochen, neuer Versuch beim nächsten Start',
     );
   });
 

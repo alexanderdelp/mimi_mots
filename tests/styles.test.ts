@@ -81,3 +81,14 @@ describe('Silbenfarbe (B-66)', () => {
     expect(contrast(beere, tokens.get('--lila-900')!)).toBeGreaterThanOrEqual(2);
   });
 });
+
+describe('Safari 15 (altes iPad, B-132)', () => {
+  it('AT-132.5: keine Container-Einheiten oder -Abfragen – Safari 15 kennt sie nicht', async () => {
+    const { readdirSync } = await import('node:fs');
+    for (const file of readdirSync('src/styles').filter((f) => f.endsWith('.css'))) {
+      const css = read(`src/styles/${file}`).replace(/\/\*[\s\S]*?\*\//g, '');
+      expect(css, file).not.toMatch(/\d(cqi|cqw|cqh|cqb|cqmin|cqmax)\b/);
+      expect(css, file).not.toMatch(/@container|container-type/);
+    }
+  });
+});
