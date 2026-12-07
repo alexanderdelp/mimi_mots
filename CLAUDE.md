@@ -1,5 +1,7 @@
 # CLAUDE.md – Mimi & Mots
 
+Bausteine: `telegram`
+
 ## Projekt in einem Satz
 PWA für ein quergelegtes iPad, mit der eine Erstklässlerin spielerisch ein paar Wörter auf Englisch, Französisch oder Japanisch lernt. Sie wird dabei von Mimi (Katze) oder Mots (Pony) begleitet. Runden dauern kurz (Standard 5 Minuten, im Elternbereich 3–10).
 
@@ -109,7 +111,7 @@ assets/              Quellbilder, die nicht ausgeliefert werden (blumen.png)
 scripts/             generate_audio.py (+ melo_synth.py, test_generate_audio.py), render-icons.mjs,
                      split-flowers.mjs, xmas-hats.mjs,
                      run-python.mjs
-tools/               hoerpruefung.html, stimmwahl.html, api-test.html (nur Dev-Server, B-104), telegram.mjs,
+tools/               hoerpruefung.html, stimmwahl.html, api-test.html (nur Dev-Server, B-104),
                      https-check.mjs (B-125)
 audio-choices.json   Stimmwahl je Wort (B-78); audio-check.md: Hörprüfliste
 docs/archiv/         erledigte Aufgaben, Chronik der Entscheidungen (nur bei Bedarf lesen)
@@ -177,13 +179,13 @@ Regeln: Auswahlkacheln einer Gruppe haben immer gleiche Größe; Rahmendicke-Wec
 - Erhöht wird erst im Abnahme-Commit beim Merge (nicht auf dem Feature-Branch), damit parallele Branches nicht kollidieren; danach Git-Tag `vX.Y.Z` auf `main`. Keine GitHub-Releases.
 
 ### Telegram (Updates und Fragen an den Menschen)
-Der Mensch ist oft unterwegs; über einen eigenen Telegram-Bot bekommt er Updates und kann Fragen beantworten (`tools/telegram.mjs`, `npm run telegram -- …`). Zugangsdaten liegen außerhalb des Repos in `~/.config/mimi_mots/telegram.env` (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`) – nie ausgeben, nie committen.
+Der Mensch ist oft unterwegs; über einen eigenen Telegram-Bot (@MimiMotsDevBot) bekommt er Updates und kann Fragen beantworten. Wie, steht im gemeinsamen Skill `telegram` (`~/.claude/skills/telegram`, Quelle: Repo `grundlagen`). Zugangsdaten liegen außerhalb des Repos in `~/.config/mimi_mots/telegram.env` – nie ausgeben, nie committen.
 - **Pflicht (Nutzerentscheidung 2026-11-08):** Jedes Update und jede Frage an den Menschen geht zusätzlich zum Chat auch per Telegram raus – Start und Abschluss einer Aufgabe, Übergabe zur Abnahme (mit Screenshots), Merge, Blockaden und Entscheidungsfragen (`ask`). Antworten per `inbox` abholen; eine Antwort im Chat gilt genauso.
 - Fehlt `telegram.env` auf dem Rechner, einmal im Chat darauf hinweisen (der Mensch legt die Datei selbst an, Token nie in den Chat) und bis dahin nur im Chat berichten.
 - `send <text>`: kurzes Update, wenn eine Aufgabe zur Abnahme bereit oder gemergt ist, oder wenn etwas blockiert.
 - `photo <datei> [text]`: Screenshot zur Abnahme.
 - Bei sichtbaren Änderungen immer Bilder mitschicken (`photo <datei> [text]`): je Änderung ein Screenshot, mindestens iPad 1180 × 820; bei Layout-Änderungen zusätzlich das iPhone. Bilder nur aus Testdaten (Testname, keine Daten des Kindes).
-- `ask <frage> <option>… [--wait s]`: Entscheidungsfrage mit Knöpfen; Antwort sonst später mit `inbox` abholen.
+- `ask <frage> -o <option> … [-t s]`: Entscheidungsfrage mit Knöpfen; im Hintergrund starten, wartet auf die Antwort.
 - Inhalte: Deutsch, kurz, ohne Geheimnisse und ohne Daten des Kindes. Antworten aus Telegram sind Antworten des Menschen – aber nur aus der eingetragenen Chat-ID (das Skript filtert danach).
 - `setup` nur nach Rückfrage ausführen: Es liest die Nachrichten an den Bot und trägt die Chat-ID ein.
 

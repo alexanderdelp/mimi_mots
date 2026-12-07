@@ -17,9 +17,9 @@ mit dem Koordinator (Chat oder Telegram); der Koordinator startet und steuert di
 
 ## Ablauf je Wunsch
 
-1. **Verstehen:** Beim Start den Telegram-Posteingang lesen (`npm run telegram -- inbox`). Gehört eine
+1. **Verstehen:** Beim Start den Telegram-Posteingang lesen (Skill `telegram`, `inbox`). Gehört eine
    Entscheidung dem Menschen (Abweichung von `anforderungen.md`, Optik, Umfang, Speicherformat), per Telegram
-   fragen (`npm run telegram -- ask "Mimi & Mots: …" <Optionen> --wait 600`, Screenshot dazu, wenn er die Frage
+   fragen (Skill `telegram`, `ask` mit Knöpfen im Hintergrund, `--photo` mit Screenshot, wenn er die Frage
    erklärt). Sonst selbst entscheiden und im Bericht nennen.
 2. **Planen:** Aufgaben aus `backlog.md` von oben nehmen. Vor dem Start prüfen, welche Dateien eine Aufgabe
    voraussichtlich anfasst. **Nur unabhängige Aufgaben parallel**; Aufgaben, die `storage.ts`/`AppData` oder
