@@ -40,7 +40,8 @@ npm run lint && npm run test           # Kontrolle
 
 Die Zugangsdaten liegen **nicht** im Repo. Datei `~/.config/mimi_mots/telegram.env` vom alten Rechner von Hand
 kopieren (Inhalt: `TELEGRAM_BOT_TOKEN=…`, `TELEGRAM_CHAT_ID=…`), nie per Chat, Git oder Cloud-Ordner teilen.
-Prüfen mit `npm run telegram -- send "Mimi & Mots: neuer Rechner"`. Ohne die Datei berichtet Claude nur im Chat.
+Vorher das Repo `grundlagen` klonen und dessen `install.sh` ausführen (verlinkt den Skill `telegram`).
+Prüfen mit `python3 ~/.claude/skills/telegram/telegram.py check` (sendet nichts). Ohne die Datei berichtet Claude nur im Chat.
 
 ### Audio (nur nötig, um Aufnahmen neu zu erzeugen)
 
