@@ -53,7 +53,9 @@ import { copyText } from '../components/copy-text';
 import { enableDragMove } from '../components/drag-move';
 import { newId } from '../uuid';
 import { VERSION_LABEL } from '../version';
-import { applyUpdate, checkForUpdate, offlineLabel, readOfflineInfo } from '../offline';
+import { offlineLabel, readOfflineInfo } from '../offline';
+import { activateUpdate, checkForUpdate } from '../pwa-update';
+import { mountUpdateHinweis } from '../update-hinweis';
 import type { ViewHandle } from './view';
 
 /** Zeilen der Übersicht: noch nie dran (null), dann Stufe 0 (noch üben) bis 4 (sicher). */
@@ -270,9 +272,7 @@ function offlineRow(onLabel?: (label: string) => void): { el: HTMLElement; stop(
   updateButton.hidden = true;
   updateButton.addEventListener('click', () => {
     updateButton.disabled = true;
-    void applyUpdate().then((started) => {
-      if (!started) updateButton.disabled = false;
-    });
+    void activateUpdate(); // lädt neu, sobald die neue Version übernommen hat (spätestens nach 2,5 s)
   });
   value.append(text, updateButton);
   row.append(el('span', 'admin__title', 'Installation'), value); // B-128: früher „Offline“
@@ -1185,6 +1185,10 @@ export function renderAdmin(store: Store): ViewHandle {
     body.append(overviewPanel, ...SECTIONS.map(([value]) => panels[value]));
   }
   view.append(createAppHeader({ start: headerStart, end: forChild }), body);
+  // Skill pwa: „Neue Version verfügbar“ (Vorlage update-hinweis.ts) – nur hier im Elternbereich,
+  // nie für das Kind (Nutzerentscheidung 2026-12-09); sonst wird eine neue Version beim nächsten
+  // Start aktiv. Aussehen: .view--admin .update in admin.css
+  const stopUpdateHinweis = mountUpdateHinweis(view);
   render();
 
   // B-123: Esc bricht Abfragen ab (Lernstand zurücksetzen, Kind löschen bzw. umbenennen)
@@ -1208,6 +1212,7 @@ export function renderAdmin(store: Store): ViewHandle {
       stopDrag();
       observer?.disconnect();
       offline.stop();
+      stopUpdateHinweis();
       backup?.stop();
       unsubscribeSync?.();
     },

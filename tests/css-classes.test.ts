@@ -14,8 +14,11 @@ function files(dir: string, ext: string): string[] {
 }
 
 describe('Ungenutztes CSS (B-102)', () => {
-  // Elternbereich gehört B-100
-  const sheets = files('src/styles', '.css').filter((path) => !path.endsWith('admin.css'));
+  // Elternbereich gehört B-100; pwa-basis.css ist eine Vorlage aus dem Skill pwa (unverändert, mit
+  // Klassen für später wie .scrollbereich)
+  const sheets = files('src/styles', '.css').filter(
+    (path) => !path.endsWith('admin.css') && !path.endsWith('pwa-basis.css'),
+  );
   const code = [...files('src', '.ts'), 'index.html'].map(read).join('\n');
   const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 

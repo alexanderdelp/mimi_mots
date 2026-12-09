@@ -7,8 +7,9 @@ import { defineConfig, devices } from '@playwright/test';
 // anderen Projekt oder Worktree – dann lieber eine Fehlermeldung als fremden Code testen.
 const PORT = Number(process.env.PREVIEW_PORT ?? 4181);
 export const APP_URL = `http://localhost:${PORT}/`;
-// B-104: Seiten aus tools/ sind nicht im Build; sie laufen in einem eigenen Dev-Server.
-const TOOLS_PORT = PORT + 10;
+// B-104: Seiten aus tools/ sind nicht im Build; sie laufen in einem eigenen Dev-Server
+// (Port per TOOLS_PORT änderbar, falls PREVIEW_PORT + 10 schon vergeben ist).
+const TOOLS_PORT = Number(process.env.TOOLS_PORT ?? PORT + 10);
 export const TOOLS_URL = `http://localhost:${TOOLS_PORT}/`;
 
 const ipad = devices['iPad Pro 11 landscape'];

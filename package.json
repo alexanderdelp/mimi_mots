@@ -1,7 +1,7 @@
 {
   "name": "mimi-mots",
   "private": true,
-  "version": "1.8.0",
+  "version": "1.8.1",
   "description": "Spielerisch erste Wörter in anderen Sprachen lernen – mit Mimi und Mots.",
   "type": "module",
   "scripts": {
@@ -13,7 +13,6 @@
     "test:e2e": "playwright test",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
-    "telegram": "node tools/telegram.mjs",
     "check:https": "node tools/https-check.mjs",
     "audio": "node scripts/run-python.mjs scripts/generate_audio.py",
     "test:audio": "node scripts/run-python.mjs scripts/test_generate_audio.py",

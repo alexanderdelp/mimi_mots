@@ -1,5 +1,10 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { applyUpdate, checkForUpdate, offlineLabel, type OfflineInfo } from '../src/offline';
+import { offlineLabel, readOfflineInfo, watchInstallation, type OfflineInfo } from '../src/offline';
+import { pwaRegisterError } from '../src/pwa-update';
+
+// Anmelden und Updates: Vorlage aus dem Skill pwa (eigene Tests in src/pwa-update.test.ts)
+vi.mock('../src/pwa-update', () => ({ pwaRegisterError: vi.fn(() => undefined) }));
 
 const ready: OfflineInfo = {
   supported: true,
@@ -60,49 +65,63 @@ describe('B-120 offlineLabel (AT-120.4)', () => {
   });
 });
 
-describe('B-128 Update auf Knopfdruck (AT-128.4)', () => {
-  /** Service Worker der Seite als Attrappe: Registrierung mit oder ohne wartende Version. */
-  function fakeSw(waiting: { postMessage: (m: unknown) => void } | null) {
-    const listeners: (() => void)[] = [];
-    const reg = { waiting, update: vi.fn(() => Promise.resolve()) };
-    vi.stubGlobal('navigator', {
-      serviceWorker: {
-        getRegistration: () => Promise.resolve(reg),
-        addEventListener: (type: string, fn: () => void) => {
-          if (type === 'controllerchange') listeners.push(fn);
-        },
-      },
-    });
-    return { reg, change: () => listeners.forEach((fn) => fn()) };
+describe('Zeile „Installation“ mit der Anmeldung aus pwa-update.ts', () => {
+  type FakeWorker = EventTarget & { state: string };
+  const worker = (state = 'installing') =>
+    Object.assign(new EventTarget(), { state }) as FakeWorker;
+  const setState = (sw: FakeWorker, state: string) => {
+    sw.state = state;
+    sw.dispatchEvent(new Event('statechange'));
+  };
+
+  /** Service Worker der Seite als Attrappe: aktiv, bedient die Seite, ohne Precache. */
+  function useRegistration(reg: Partial<ServiceWorkerRegistration> | undefined) {
+    const container = {
+      controller: reg ? {} : null,
+      getRegistration: async () => reg,
+      ready: new Promise(() => undefined), // die Registrierung kommt hier über getRegistration
+    };
+    Object.defineProperty(navigator, 'serviceWorker', { value: container, configurable: true });
   }
 
   afterEach(() => {
-    vi.unstubAllGlobals();
+    vi.mocked(pwaRegisterError).mockReturnValue(undefined);
+    Reflect.deleteProperty(navigator, 'serviceWorker');
   });
 
-  it('wartende Version übernimmt per SKIP_WAITING, danach wird neu geladen', async () => {
-    const posted: unknown[] = [];
-    const sw = fakeSw({ postMessage: (m) => posted.push(m) });
-    const reload = vi.fn();
-    expect(await applyUpdate(reload)).toBe(true);
-    expect(posted).toEqual([{ type: 'SKIP_WAITING' }]);
-    expect(reload).not.toHaveBeenCalled(); // erst, wenn die neue Version die Seite übernimmt
-    sw.change();
-    expect(reload).toHaveBeenCalledOnce();
+  it('zeigt den Fehler beim Anmelden, solange kein Service Worker aktiv ist', async () => {
+    useRegistration(undefined);
+    vi.mocked(pwaRegisterError).mockReturnValue('Load failed');
+    const info = await readOfflineInfo();
+    expect(info.error).toBe('Load failed');
+    expect(offlineLabel(info)).toBe('Fehler: Load failed');
   });
 
-  it('ohne wartende Version passiert nichts', async () => {
-    fakeSw(null);
-    const reload = vi.fn();
-    expect(await applyUpdate(reload)).toBe(false);
-    expect(reload).not.toHaveBeenCalled();
-  });
+  it('merkt sich ein abgebrochenes Update, bis ein neues fertig ist', async () => {
+    const reg = Object.assign(new EventTarget(), {
+      active: worker('activated'),
+      installing: null as FakeWorker | null,
+      waiting: null,
+    });
+    useRegistration(reg as unknown as ServiceWorkerRegistration);
+    watchInstallation();
+    window.dispatchEvent(new Event('load'));
+    await vi.waitFor(async () => expect((await readOfflineInfo()).registered).toBe(true));
 
-  it('sucht nach einer neuen Version und verträgt Fehler (offline)', async () => {
-    const sw = fakeSw(null);
-    await checkForUpdate();
-    expect(sw.reg.update).toHaveBeenCalledOnce();
-    sw.reg.update.mockImplementation(() => Promise.reject(new Error('offline')));
-    await expect(checkForUpdate()).resolves.toBeUndefined();
+    const broken = worker();
+    reg.installing = broken;
+    reg.dispatchEvent(new Event('updatefound'));
+    reg.installing = null;
+    setState(broken, 'redundant'); // z. B. eine Datei ließ sich nicht laden
+    expect(offlineLabel(await readOfflineInfo())).toBe(
+      'Bereit · 0 Dateien · Update unterbrochen, neuer Versuch beim nächsten Start',
+    );
+
+    const next = worker();
+    reg.installing = next;
+    reg.dispatchEvent(new Event('updatefound'));
+    setState(next, 'installed');
+    reg.installing = null;
+    expect(offlineLabel(await readOfflineInfo())).toBe('Bereit · 0 Dateien');
   });
 });

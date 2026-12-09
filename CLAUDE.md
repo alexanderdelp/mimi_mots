@@ -1,5 +1,7 @@
 # CLAUDE.md – Mimi & Mots
 
+Bausteine: `telegram`, `pwa`
+
 ## Projekt in einem Satz
 PWA für ein quergelegtes iPad, mit der eine Erstklässlerin spielerisch ein paar Wörter auf Englisch, Französisch oder Japanisch lernt. Sie wird dabei von Mimi (Katze) oder Mots (Pony) begleitet. Runden dauern kurz (Standard 5 Minuten, im Elternbereich 3–10).
 
@@ -41,9 +43,9 @@ npm run dev          # Dev-Server auf Port 5181 (DEV_PORT; --host, damit das iPa
 npm run build        # Produktionsbuild nach dist/
 npm run preview      # Build lokal testen auf Port 4181 (PREVIEW_PORT; SW aktiv; auch Port der E2E-Tests)
 npm run test         # Vitest
-npm run test:e2e     # Playwright (WebKit, iPad quer + iPhone 852 × 393)
+npm run test:e2e     # Playwright (WebKit, iPad quer + iPhone 852 × 393; TOOLS_PORT, falls PREVIEW_PORT + 10 belegt)
 npm run lint         # ESLint + Prettier-Check (npm run format behebt Formatfehler)
-npm run icons        # App-Icons (PNG) aus public/icons/*.svg neu rendern
+npm run icons        # App-Icons (PNG) aus public/icons/*.svg neu rendern, dazu Icons im Wurzelverzeichnis
 npm run flowers      # Blumenbilder (public/flowers/) aus assets/blumen.png zerschneiden (B-109)
 npm run hats         # Avatare mit Weihnachtsmütze (public/avatars/xmas/, im Dezember, B-121)
 npm run audio        # scripts/generate_audio.py – erzeugt fehlende MP3s (lokal, Python)
@@ -98,22 +100,27 @@ src/
   views/view.ts      Typ ViewHandle
   sync/              Abgleich mit Neon (B-122): merge.ts, api.ts, sync.ts, index.ts
   version.ts         Versionszeile für den Elternbereich (B-98)
-  offline.ts         Service Worker anmelden, Zeile „Installation“, Update auf Knopfdruck (B-120/B-128)
+  offline.ts         Zeile „Installation“ (B-120/B-128): Zustand des Service Workers, abgebrochene Updates
+  pwa-update.ts      Vorlage Skill pwa: Service Worker anmelden, Updates suchen (Rückkehr, alle 30 min),
+                     „Aktualisieren“, markAppStarted() für den Notausgang (+ pwa-update.test.ts)
+  update-hinweis.ts  Vorlage Skill pwa: Hinweis „Neue Version verfügbar“ (+ Test), nur im Elternbereich
   components/        app-header.ts, avatar.ts, choice-tile.ts, copy-text.ts, fit-text.ts,
                      drag-move.ts, icons.ts, long-press.ts, timer-dial.ts
-  styles/            tokens.css, base.css, components.css, je Ansicht welcome/start/round/end/
-                     sleep/admin/words/seed/garden/portrait.css (B-92)
-worker/              Cloudflare-Worker vor allen Requests: /api/*, /eltern, http → https (B-122/B-123/B-125)
+  styles/            pwa-basis.css (Vorlage Skill pwa), tokens.css, base.css, components.css, je Ansicht
+                     welcome/start/round/end/sleep/admin/words/seed/garden/portrait.css (B-92)
+worker/              Cloudflare-Worker vor allen Requests: /api/*, /eltern, http → https (B-122/B-123/B-125);
+                     alte-hauptdateien.ts (Vorlage Skill pwa, B-130): fehlendes altes Hauptskript → aktuelles
 db/migrations/       SQL-Migrationen (dbmate, B-122)
 assets/              Quellbilder, die nicht ausgeliefert werden (blumen.png)
 scripts/             generate_audio.py (+ melo_synth.py, test_generate_audio.py), render-icons.mjs,
                      split-flowers.mjs, xmas-hats.mjs,
                      run-python.mjs
-tools/               hoerpruefung.html, stimmwahl.html, api-test.html (nur Dev-Server, B-104), telegram.mjs,
+tools/               hoerpruefung.html, stimmwahl.html, api-test.html (nur Dev-Server, B-104),
                      https-check.mjs (B-125)
 audio-choices.json   Stimmwahl je Wort (B-78); audio-check.md: Hörprüfliste
 docs/archiv/         erledigte Aufgaben, Chronik der Entscheidungen (nur bei Bedarf lesen)
-tests/               *.test.ts (Vitest), e2e/*.spec.ts (Playwright; Import aus e2e/fixtures.ts –
+tests/               *.test.ts (Vitest; Tests der pwa-Vorlagen liegen in src/ und worker/), e2e/*.spec.ts
+                     (Playwright, Skill pwa: e2e/pwa.spec.ts; Import aus e2e/fixtures.ts –
                      dort gilt das Tutorial als gesehen, außer mit test.use({ tutorial: true });
                      das Kind heißt „Lina“ und die Begrüßung wird gleich verlassen, außer mit
                      test.use({ childName: null }) bzw. test.use({ greeting: true }) (B-97); Tutorials sind dort an,
@@ -144,7 +151,9 @@ tests/               *.test.ts (Vitest), e2e/*.spec.ts (Playwright; Import aus e
 Regeln: Auswahlkacheln einer Gruppe haben immer gleiche Größe; Rahmendicke-Wechsel darf das Layout nicht verschieben (`outline` oder `box-shadow inset` statt `border`, oder feste Box mit `box-sizing` und Innenabstand-Ausgleich).
 
 ## iPad/PWA-Besonderheiten
-- `display: standalone`, `apple-mobile-web-app-capable`, `apple-touch-icon`, Statusleiste `default`.
+- Zielgeräte: iPad quer (zuerst), iPhone quer; **älteste iOS-Version: 15** (daher `build.target: ['safari15']` in `vite.config.ts` – Vite 8 baut sonst für Safari 16.4, ältere iPads zeigen dann einen weißen Bildschirm). Neue CSS- und JS-Funktionen nur, wenn Safari 15 sie kann (z. B. keine Container-Queries).
+- PWA-Grundlagen nach dem gemeinsamen Skill `pwa` (`~/.claude/skills/pwa`, prüfen mit `python3 ~/.claude/skills/pwa/pruefen.py`). Vorlagen unverändert in `src/pwa-update.ts`, `src/update-hinweis.ts` (je + Test), `src/styles/pwa-basis.css` (vor den eigenen Styles), `worker/alte-hauptdateien.ts` (+ Test; `worker-index.ts` nicht, der eigene Worker ruft `replaceStaleEntry` auf). Abweichungen: Der Hinweis „Neue Version verfügbar“ erscheint **nur im Elternbereich** (`mountUpdateHinweis(view)` in `views/admin.ts`, Farben in `admin.css`) – für das Kind kein Popup (Nutzerentscheidung 2026-12-09, `anforderungen.md`); sonst wird eine neue Version beim nächsten Start aktiv. Notausgang in `index.html` mit der Logik der Vorlage (`KEEP_CACHES` leer, es gibt keine eigenen Caches), aber in Farben und Schrift von Mimi & Mots mit 88-px-Knopf (Leitprinzip 3). Zoomen bleibt gesperrt (`user-scalable=no`, Leitprinzip 2). Manifest-`id` `./` nie ändern (sonst gilt die installierte App als neue App).
+- `display: standalone`, `apple-mobile-web-app-capable`, `apple-touch-icon`, Statusleiste `default`. `apple-touch-icon.png`, `apple-touch-icon-precomposed.png` und `favicon.ico` liegen zusätzlich im Wurzelverzeichnis `public/` (dort fragt iOS direkt nach; `npm run icons` erzeugt sie mit).
 - iOS ignoriert `orientation` im Manifest → im Hochformat Overlay mit Rad schlagendem Begleiter und Dreh-Symbol zeigen (ohne Text).
 - `touch-action: manipulation`, `user-select: none`, `overscroll-behavior: none`, `-webkit-touch-callout: none`, kein Doppeltipp-Zoom.
 - Safe Areas mit `env(safe-area-inset-*)` beachten.
@@ -177,13 +186,13 @@ Regeln: Auswahlkacheln einer Gruppe haben immer gleiche Größe; Rahmendicke-Wec
 - Erhöht wird erst im Abnahme-Commit beim Merge (nicht auf dem Feature-Branch), damit parallele Branches nicht kollidieren; danach Git-Tag `vX.Y.Z` auf `main`. Keine GitHub-Releases.
 
 ### Telegram (Updates und Fragen an den Menschen)
-Der Mensch ist oft unterwegs; über einen eigenen Telegram-Bot bekommt er Updates und kann Fragen beantworten (`tools/telegram.mjs`, `npm run telegram -- …`). Zugangsdaten liegen außerhalb des Repos in `~/.config/mimi_mots/telegram.env` (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`) – nie ausgeben, nie committen.
+Der Mensch ist oft unterwegs; über einen eigenen Telegram-Bot (@MimiMotsDevBot) bekommt er Updates und kann Fragen beantworten. Wie, steht im gemeinsamen Skill `telegram` (`~/.claude/skills/telegram`, Quelle: Repo `grundlagen`). Zugangsdaten liegen außerhalb des Repos in `~/.config/mimi_mots/telegram.env` – nie ausgeben, nie committen.
 - **Pflicht (Nutzerentscheidung 2026-11-08):** Jedes Update und jede Frage an den Menschen geht zusätzlich zum Chat auch per Telegram raus – Start und Abschluss einer Aufgabe, Übergabe zur Abnahme (mit Screenshots), Merge, Blockaden und Entscheidungsfragen (`ask`). Antworten per `inbox` abholen; eine Antwort im Chat gilt genauso.
 - Fehlt `telegram.env` auf dem Rechner, einmal im Chat darauf hinweisen (der Mensch legt die Datei selbst an, Token nie in den Chat) und bis dahin nur im Chat berichten.
 - `send <text>`: kurzes Update, wenn eine Aufgabe zur Abnahme bereit oder gemergt ist, oder wenn etwas blockiert.
 - `photo <datei> [text]`: Screenshot zur Abnahme.
 - Bei sichtbaren Änderungen immer Bilder mitschicken (`photo <datei> [text]`): je Änderung ein Screenshot, mindestens iPad 1180 × 820; bei Layout-Änderungen zusätzlich das iPhone. Bilder nur aus Testdaten (Testname, keine Daten des Kindes).
-- `ask <frage> <option>… [--wait s]`: Entscheidungsfrage mit Knöpfen; Antwort sonst später mit `inbox` abholen.
+- `ask <frage> -o <option> … [-t s]`: Entscheidungsfrage mit Knöpfen; im Hintergrund starten, wartet auf die Antwort.
 - Inhalte: Deutsch, kurz, ohne Geheimnisse und ohne Daten des Kindes. Antworten aus Telegram sind Antworten des Menschen – aber nur aus der eingetragenen Chat-ID (das Skript filtert danach).
 - `setup` nur nach Rückfrage ausführen: Es liest die Nachrichten an den Bot und trägt die Chat-ID ein.
 

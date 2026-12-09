@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+/// <reference types="vite-plugin-pwa/client" />
 
 // B-98: beim Bauen per Vite `define` eingesetzt (vite.config.ts)
 declare const __APP_VERSION__: string;
