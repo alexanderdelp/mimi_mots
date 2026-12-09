@@ -9,7 +9,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { dateienFuer, NEON_ATTRAPPE } from '../scripts/wiederherstellen-vorbereiten.mjs';
 import { wiederherstellen, type Sicherung } from '../scripts/wiederherstellen.mjs';
 import { pgliteDb } from './support/pglite-hilfe';
-import { runScheduled, SICHERUNG_CRON, type Env } from '../worker/index';
+import { runScheduled, type Env } from '../worker/index';
+import { SICHERUNG_CRON } from '../worker/werte';
 import { sicherungErstellen, type Ablage } from '../worker/sicherung';
 
 const quiet = () => undefined;

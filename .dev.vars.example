@@ -1,0 +1,11 @@
+# Lokale Werte für `npx wrangler dev` (Skill neon, docs/betrieb.md): nie Produktion.
+# Kopieren nach .dev.vars (steht in .gitignore). Ohne .dev.vars nähme wrangler dev die `vars` der
+# Produktion aus wrangler.jsonc.
+#
+# Adressen der Vorschau – dieselben wie `previews.vars` in wrangler.jsonc (öffentlich)
+NEON_AUTH_URL=<previews.vars.NEON_AUTH_URL>
+NEON_DATA_URL=<previews.vars.NEON_DATA_URL>
+NEON_AUTH_ORIGIN=https://main.mimimots.bytekaska.de
+# Secret: Rolle der Sicherung in der Vorschau (Wert aus neon.env, SICHERUNG_URL_VORSCHAU).
+# Leer: der Cron warnt nur („nicht eingerichtet“).
+SICHERUNG_DATABASE_URL=

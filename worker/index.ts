@@ -25,6 +25,8 @@ import { isParentPath } from '../src/desk';
 import { replaceStaleEntry } from './alte-hauptdateien';
 import { neonDb } from './db';
 import { sichereDatenbank, type Ablage, type Bericht, type SicherungsDb } from './sicherung';
+// Nur Funktionen und der Handler werden hier exportiert, Werte stehen in werte.ts (siehe dort)
+import { HSTS, SICHERUNG_CRON } from './werte';
 
 export interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> };
@@ -39,9 +41,6 @@ export interface Env {
   /** Secret: Rolle, die trotz RLS alle Zeilen liest (nur Produktion, docs/betrieb.md) */
   SICHERUNG_DATABASE_URL?: string;
 }
-
-/** Cron der täglichen Sicherung (UTC), derselbe Ausdruck wie in wrangler.jsonc. */
-export const SICHERUNG_CRON = '17 3 * * *';
 
 /**
  * Cron: Datenbank nach R2 sichern. Fehlt Bucket oder Adresse (Vorschau, lokal ohne .dev.vars),
@@ -140,9 +139,6 @@ export async function proxy(
 
 /** Hosts der lokalen Entwicklung: dort kein https. */
 const LOCAL = new Set(['localhost', '127.0.0.1', '[::1]']);
-
-/** B-125: HSTS für ein Jahr – ohne `includeSubDomains`, jede Adresse (Vorschauen) für sich. */
-export const HSTS = 'max-age=31536000';
 
 /** B-125: http → https mit demselben Pfad und derselben Query; GET/HEAD 301, sonst 308 (behält
  *  Methode und Inhalt). `null`, wenn schon https oder lokal. */

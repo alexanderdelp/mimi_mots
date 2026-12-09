@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import worker, { HSTS, httpsRedirect, rewriteCookie, targetUrl, type Env } from '../worker/index';
+import * as hauptmodul from '../worker/index';
+import worker, { httpsRedirect, rewriteCookie, targetUrl, type Env } from '../worker/index';
+import { HSTS, SICHERUNG_CRON } from '../worker/werte';
 import { NEON_AUTH_URL, NEON_DATA_URL } from '../tools/neon';
 
 const env: Env = {
@@ -104,16 +106,73 @@ describe('B-122 Worker vor Neon', () => {
     }
   });
 
-  it('wrangler.jsonc: Worker vor allen Requests (B-125), dieselben Neon-Adressen wie der lokale Proxy', () => {
+  it('wrangler.jsonc: Worker vor allen Requests (B-125), Neon-Adressen in vars und previews.vars', () => {
     const wrangler = readFileSync('wrangler.jsonc', 'utf8');
     expect(wrangler).toMatch(/"main": "\.\/worker\/index\.ts"/);
     expect(wrangler).toMatch(/"run_worker_first": true/);
-    expect(wrangler).toContain(`"NEON_AUTH_URL": "${NEON_AUTH_URL}"`);
-    expect(wrangler).toContain(`"NEON_DATA_URL": "${NEON_DATA_URL}"`);
-    // Vorschauen übernehmen `vars` nicht – dieselben Werte stehen im Block `previews`
+    // Vorschauen übernehmen `vars` nicht – eigene Werte stehen im Block `previews`
     for (const name of ['NEON_AUTH_URL', 'NEON_DATA_URL', 'NEON_AUTH_ORIGIN']) {
       expect(wrangler.match(new RegExp(`"${name}": "[^"]+"`, 'g')), name).toHaveLength(2);
     }
+  });
+});
+
+/** wrangler.jsonc ohne Kommentarzeilen und Kommas am Ende (reicht für diese Datei). */
+function wranglerConfig() {
+  const text = readFileSync('wrangler.jsonc', 'utf8')
+    .split('\n')
+    .filter((line) => !line.trim().startsWith('//'))
+    .join('\n')
+    .replace(/,(\s*[}\]])/g, '$1');
+  return JSON.parse(text) as {
+    vars: Record<string, string>;
+    previews: Record<string, unknown> & { vars: Record<string, string> };
+    triggers?: { crons: string[] };
+    r2_buckets?: unknown[];
+  };
+}
+
+/** Neon-Endpunkt einer Adresse (ep-…): gleicher Endpunkt = gleiche Datenbank. */
+const endpoint = (url: string) => new URL(url).hostname.split('.')[0];
+
+describe('Skill neon: Vorschau ohne echte Daten, Sicherung nur in Produktion', () => {
+  // Bekannter Fehler „Vorschau an echten Daten“ (Skill neon): noch offen, bis die Vorschau eine eigene
+  // Datenbank hat (B-133, wartet auf Alex) – dann `it.fails` zu `it`
+  it.fails('Vorschauen und der lokale Proxy hängen nie an der Datenbank der Produktion', () => {
+    const { vars, previews } = wranglerConfig();
+    for (const name of ['NEON_AUTH_URL', 'NEON_DATA_URL']) {
+      expect(endpoint(previews.vars[name]!), name).not.toBe(endpoint(vars[name]!));
+    }
+    expect(endpoint(previews.vars.NEON_AUTH_URL!)).toBe(endpoint(previews.vars.NEON_DATA_URL!));
+    expect(endpoint(vars.NEON_AUTH_URL!)).toBe(endpoint(vars.NEON_DATA_URL!));
+    // lokal (Dev-Server, vite preview) wie die Vorschau
+    expect(NEON_AUTH_URL).toBe(previews.vars.NEON_AUTH_URL);
+    expect(NEON_DATA_URL).toBe(previews.vars.NEON_DATA_URL);
+    // Neon Auth der Vorschau kennt main.mimimots… als Trusted Domain, Produktion die eigene Adresse
+    expect(vars.NEON_AUTH_ORIGIN).toBe('https://mimimots.bytekaska.de');
+    expect(previews.vars.NEON_AUTH_ORIGIN).toBe('https://main.mimimots.bytekaska.de');
+  });
+
+  it('Sicherung: Cron und Bucket (EU) nur oben, nie im Block previews', () => {
+    const config = wranglerConfig();
+    expect(config.triggers?.crons).toEqual([SICHERUNG_CRON]);
+    expect(config.r2_buckets).toEqual([
+      { binding: 'SICHERUNG', bucket_name: 'mimimots-sicherung', jurisdiction: 'eu' },
+    ]);
+    expect(config.previews.triggers).toBeUndefined();
+    expect(config.previews.r2_buckets).toBeUndefined();
+  });
+
+  it('Hauptmodul exportiert nur Funktionen und den Handler – sonst startet wrangler dev nicht', () => {
+    for (const [name, wert] of Object.entries(hauptmodul)) {
+      if (name === 'default') continue;
+      expect(typeof wert, name).toBe('function');
+    }
+  });
+
+  it('.dev.vars (lokale Secrets) steht nicht im Repo', () => {
+    const ignore = readFileSync('.gitignore', 'utf8').split('\n');
+    expect(ignore).toContain('.dev.vars');
   });
 });
 
