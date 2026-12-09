@@ -39,7 +39,8 @@ test.describe('B-129 Notausgang beim weißen Bildschirm', () => {
     const repair = btn(page, 'Reparieren');
     await expect(repair).toBeVisible();
     await expect(page.getByText('Mimi & Mots startet nicht.')).toBeVisible();
-    await expect(page.locator('.rescue__errors')).toContainText('index-');
+    // darunter klein die ersten Fehlermeldungen (letzte Zeile des Notausgangs)
+    await expect(page.locator('#rescue p').last()).toContainText('index-');
     const box = (await repair.boundingBox())!;
     expect(box.height).toBeGreaterThanOrEqual(88);
 

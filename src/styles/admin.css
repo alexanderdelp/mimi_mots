@@ -160,6 +160,8 @@
 .admin__word {
   width: var(--word-size, 44px);
   height: var(--word-size, 44px);
+  /* pwa-basis.css gibt Knöpfen 44 px Mindesthöhe – auf dem iPhone sind die Wörter kleiner (B-119) */
+  min-height: 0;
   padding: 0;
   display: grid;
   place-items: center;
@@ -1719,4 +1721,12 @@
     overscroll-behavior-x: contain;
     scrollbar-width: none;
   }
+}
+
+/* Skill pwa: Hinweis „Neue Version verfügbar“ (update-hinweis.ts, Grundaussehen aus pwa-basis.css) –
+   nur im Elternbereich, in den Farben von Mimi & Mots, unter dem Hochformat-Hinweis (z-index 10) */
+.view--admin .update {
+  --update-bg: var(--lila-900);
+  --update-fg: var(--white);
+  z-index: 5;
 }
