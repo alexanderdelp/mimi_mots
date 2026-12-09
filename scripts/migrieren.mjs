@@ -110,6 +110,12 @@ export function endpointOf(url) {
   return new URL(url).hostname.split('.')[0].replace(/-pooler$/, '');
 }
 
+/** Endpunkt und Datenbank: gleich = dieselbe Datenbank (Benutzer, Passwort und Pooler egal). */
+export function sameDatabase(a, b) {
+  const db = (url) => new URL(url).pathname.replace(/^\//, '') || 'neondb';
+  return endpointOf(a) === endpointOf(b) && db(a) === db(b);
+}
+
 function projectName() {
   try {
     const common = execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], {

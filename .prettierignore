@@ -20,3 +20,5 @@ scripts/migrieren.test.ts
 scripts/wiederherstellen.mjs
 scripts/wiederherstellen.d.mts
 tests/support/pglite-hilfe.ts
+tests/support/test-wache.ts
+tests/support/test-wache.test.ts

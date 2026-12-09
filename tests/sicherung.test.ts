@@ -6,6 +6,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { PGlite } from '@electric-sql/pglite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { dateienFuer, NEON_ATTRAPPE } from '../scripts/wiederherstellen-vorbereiten.mjs';
 import { wiederherstellen, type Sicherung } from '../scripts/wiederherstellen.mjs';
 import { pgliteDb } from './support/pglite-hilfe';
 import { runScheduled, SICHERUNG_CRON, type Env } from '../worker/index';
@@ -13,18 +14,10 @@ import { sicherungErstellen, type Ablage } from '../worker/sicherung';
 
 const quiet = () => undefined;
 
-// Was Neon selbst anlegt, als Attrappe: Data API (Rollen, Schema auth), Neon Auth (neon_auth."user"),
-// dbmate (schema_migrations mit Spalte version)
-const NEON = `
-  create role authenticated; create role anonymous;
-  create schema auth;
-  create function auth.user_id() returns text language sql stable
-    as $$ select nullif(current_setting('test.user_id', true), '') $$;
-  create function auth.session() returns jsonb language sql stable as $$ select '{}'::jsonb $$;
-  create schema neon_auth;
-  create table neon_auth."user" (id uuid primary key, email text not null,
-    "emailVerified" boolean not null default false, banned boolean);
-  create table schema_migrations (version varchar(128) primary key);`;
+// Was Neon selbst anlegt: Rollen der Data API gibt es im Branch schon; Schema auth und neon_auth."user"
+// legt die Wiederherstellung als Attrappe an (scripts/wiederherstellen-vorbereiten.mjs), dbmate sein Protokoll
+const ROLLEN = 'create role authenticated; create role anonymous;';
+const PROTOKOLL = 'create table schema_migrations (version varchar(128) primary key);';
 
 /** Teil „migrate:up“ jeder dbmate-Migration, wie `npm run db:migrate` sie einspielt. */
 function migrationen(): { version: string; up: string }[] {
@@ -44,7 +37,8 @@ function migrationen(): { version: string; up: string }[] {
 /** Leere Datenbank wie ein neuer Neon-Branch nach `dbmate up`. */
 async function dbmateUp(): Promise<PGlite> {
   const pg = new PGlite();
-  await pg.exec(NEON);
+  await pg.exec(ROLLEN + PROTOKOLL);
+  for (const text of NEON_ATTRAPPE) await pg.exec(text);
   for (const m of migrationen()) {
     await pg.exec(m.up);
     await pg.query('insert into schema_migrations (version) values ($1)', [m.version]);
@@ -192,6 +186,16 @@ describe('Sicherung mimi_mots', () => {
       [sicherung.erstellt],
     );
     expect(neu.rows[0]!.n).toBe(1);
+    // vorbereiten: genau die Migrationen der Sicherung, keine späteren
+    expect(dateienFuer(sicherung.migrationen!)).toEqual(
+      readdirSync('db/migrations')
+        .filter((f) => f.endsWith('.sql'))
+        .sort(),
+    );
+    expect(() => dateienFuer(['20990101000000'])).toThrow(/fehlen im Repo/);
+    expect(
+      dateienFuer(['20261129120000'], ['20261129120000_a.sql', '20261129220000_b.sql']),
+    ).toEqual(['20261129120000_a.sql']);
     // ohne dbmate up (kein Protokoll) bricht es ab, statt Tabellen anzulegen
     const leer = new PGlite();
     await expect(

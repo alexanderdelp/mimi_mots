@@ -4,7 +4,7 @@ import { gunzipSync } from 'node:zlib';
 import { PGlite } from '@electric-sql/pglite';
 import { describe, expect, it } from 'vitest';
 import { migrate } from '../scripts/migrieren.mjs';
-import { wiederherstellen, type Sicherung } from '../scripts/wiederherstellen.mjs';
+import { wiederherstellen, zielUrl, type Sicherung } from '../scripts/wiederherstellen.mjs';
 import { pgliteDb } from '../tests/support/pglite-hilfe';
 import { sichereDatenbank, sicherungErstellen, tabellenFolge, type Ablage } from './sicherung';
 
@@ -131,5 +131,24 @@ describe('Sicherung', () => {
     const kaputt = { query: async () => Promise.reject(new Error('Neon nicht erreichbar')) };
     await expect(sichereDatenbank(kaputt, ablage, { jetzt: new Date('2026-12-09T03:17:00Z') })).rejects.toThrow(/nicht erreichbar/);
     expect([...ablage.dateien.keys()]).toEqual(['neon/2026-01-01.json.gz']);
+  });
+});
+
+describe('Ziel der Wiederherstellung', () => {
+  const prod = 'postgresql://app:a@ep-prod-111111.eu-central-1.aws.neon.tech/app?sslmode=require';
+  const env = (ziel: string) => ({ WIEDERHERSTELLEN_URL: ziel, DATABASE_URL_PRODUCTION: prod });
+
+  it('neue Datenbank im Branch production: erlaubt', () => {
+    const ziel = prod.replace('/app?', '/wiederherstellung_20261208?');
+    expect(zielUrl(env(ziel), '/gibt/es/nicht')).toBe(ziel);
+  });
+
+  it('dieselbe Datenbank wie Produktion (auch über den Pooler): Abbruch', () => {
+    const gleich = prod.replace('ep-prod-111111', 'ep-prod-111111-pooler');
+    expect(() => zielUrl(env(gleich), '/gibt/es/nicht')).toThrow(/DATABASE_URL_PRODUCTION/);
+  });
+
+  it('ohne Ziel: Fehler', () => {
+    expect(() => zielUrl({}, '/gibt/es/nicht')).toThrow(/WIEDERHERSTELLEN_URL fehlt/);
   });
 });

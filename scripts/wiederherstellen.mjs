@@ -6,21 +6,23 @@
  *   npx wrangler r2 object get <bucket>/neon/2026-12-08.json.gz --remote --file <scratch>/sicherung.json.gz
  *   WIEDERHERSTELLEN_URL=… node scripts/wiederherstellen.mjs <scratch>/sicherung.json.gz
  *
- * Ziel: WIEDERHERSTELLEN_URL aus der Umgebung oder aus ~/.config/<projekt>/neon.env – ein neuer Branch ohne
- * Daten (z. B. „wiederherstellung-2026-12-08“). Abbruch, wenn er derselbe Branch wie Produktion oder Vorschau
- * ist oder eine der Tabellen schon Zeilen hat. Nie direkt in Produktion: Daten im neuen Branch prüfen, dann
- * mit Alex entscheiden (Produktion auf den Branch umstellen oder einzelne Datensätze übernehmen).
+ * Ziel: WIEDERHERSTELLEN_URL aus der Umgebung oder aus ~/.config/<projekt>/neon.env – eine neue, leere
+ * Datenbank (z. B. `create database wiederherstellung_20261208` im Branch `production`; ein neuer Branch ist
+ * nie leer, er kopiert die Daten). Abbruch, wenn es dieselbe Datenbank wie Produktion oder Vorschau ist oder
+ * eine der Tabellen schon Zeilen hat. Nie direkt in Produktion: Daten prüfen, dann mit Alex entscheiden
+ * (Produktion umstellen oder einzelne Datensätze übernehmen).
  *
  * Schema: Hat das Ziel kein Protokoll (schema_migrations), spielt das Skript genau die Migrationen der
- * Sicherung ein. Sonst müssen die Protokolle gleich sein (auch dbmate-Projekte: vorher `dbmate up` bis zum
- * Stand der Sicherung). Ohne Protokoll in der Sicherung (z. B. schema.sql) müssen die Tabellen schon da sein.
+ * Sicherung aus migrations/ ein. Sonst müssen die Protokolle gleich sein (dbmate-Projekte: vorher `dbmate up`
+ * bis zum Stand der Sicherung). Ohne Protokoll in der Sicherung (z. B. schema.sql) müssen die Tabellen schon
+ * da sein.
  * Danach: Zeilen je Tabelle in der Reihenfolge der Sicherung, Zähler (serial/identity) auf den Höchstwert.
  * Alles in einer Transaktion.
  */
 import { readFileSync, realpathSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
-import { describeTarget, endpointOf, loadMigrations, migrate, readSetting } from './migrieren.mjs';
+import { describeTarget, loadMigrations, migrate, readSetting, sameDatabase } from './migrieren.mjs';
 
 export const FORMAT = 'neon-sicherung/1';
 const ident = (name) => `"${String(name).replace(/"/g, '""')}"`;
@@ -46,16 +48,16 @@ async function protokoll(db, schema) {
 
 /**
  * Spielt die Sicherung ein. `db`: { query, transaction([{ text, params }]) } wie in migrieren.mjs.
- * `migrationen`: Dateien aus migrations/ (für ein Ziel ohne Protokoll).
+ * `migrationen`: Dateien für ein Ziel ohne Protokoll (Vorgabe: migrations/, erst bei Bedarf gelesen).
  */
-export async function wiederherstellen(db, sicherung, { migrationen = loadMigrations(), log = console.log } = {}) {
+export async function wiederherstellen(db, sicherung, { migrationen, log = console.log } = {}) {
   if (sicherung.format !== FORMAT) throw new Error(`unbekanntes Format: ${sicherung.format}`);
   const schema = sicherung.schema ?? 'public';
   const soll = sicherung.migrationen ?? [];
 
   const ist = await protokoll(db, schema);
   if (ist === null && soll.length) {
-    const files = migrationen.filter((m) => soll.includes(m.name));
+    const files = (migrationen ?? loadMigrations()).filter((m) => soll.includes(m.name));
     const fehlen = soll.filter((n) => !files.some((f) => f.name === n));
     if (fehlen.length) throw new Error(`Migrationen der Sicherung fehlen im Repo: ${fehlen.join(', ')}`);
     log(`Ziel ohne Schema: spiele ${files.length} Migrationen der Sicherung ein`);
@@ -95,15 +97,13 @@ export async function wiederherstellen(db, sicherung, { migrationen = loadMigrat
   return { tabellen: sicherung.tabellen.map((t) => t.name) };
 }
 
-/** Ziel aus WIEDERHERSTELLEN_URL; nie derselbe Branch wie Produktion oder Vorschau. */
-export function zielUrl(env = process.env, file) {
+/** Ziel aus WIEDERHERSTELLEN_URL; nie dieselbe Datenbank wie Produktion oder Vorschau. */
+export function zielUrl(env = process.env, file = undefined) {
   const url = readSetting('WIEDERHERSTELLEN_URL', env, file);
-  if (!url) throw new Error('WIEDERHERSTELLEN_URL fehlt (Umgebung oder neon.env) – Adresse eines neuen, leeren Branches');
+  if (!url) throw new Error('WIEDERHERSTELLEN_URL fehlt (Umgebung oder neon.env) – Adresse einer neuen, leeren Datenbank');
   for (const key of ['DATABASE_URL_PRODUCTION', 'DATABASE_URL_PREVIEW', 'DATABASE_URL']) {
     const andere = readSetting(key, env, file);
-    if (andere && endpointOf(andere) === endpointOf(url)) {
-      throw new Error(`WIEDERHERSTELLEN_URL zeigt auf denselben Branch wie ${key} – Abbruch`);
-    }
+    if (andere && sameDatabase(andere, url)) throw new Error(`WIEDERHERSTELLEN_URL ist dieselbe Datenbank wie ${key} – Abbruch`);
   }
   return url;
 }

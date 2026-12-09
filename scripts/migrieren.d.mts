@@ -22,6 +22,7 @@ export function migrate(
 ): Promise<{ pending: string[]; applied: string[] }>;
 export function describeTarget(url: string): string;
 export function endpointOf(url: string): string;
+export function sameDatabase(a: string, b: string): boolean;
 export function neonEnvFile(): string;
 export function readSetting(key: string, env?: Record<string, string | undefined>, file?: string): string | undefined;
 export function urlFor(stufe: string | undefined, env?: Record<string, string | undefined>, file?: string): string;
