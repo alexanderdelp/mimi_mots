@@ -1,15 +1,25 @@
 // @vitest-environment jsdom
-// Tests zur Vorlage `pwa-update.ts` (Skill `pwa`). Mit übernehmen; braucht Vitest mit jsdom.
+// Tests zur Vorlage `pwa-update.ts` (Skill `pwa`). Mit übernehmen; braucht jsdom (Kommentar in Zeile 1).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('virtual:pwa-register', () => ({ registerSW: () => () => undefined }));
+type RegisterOptions = { onRegisterError?: (error: unknown) => void };
+const pwa = vi.hoisted(() => ({ options: undefined as RegisterOptions | undefined }));
+vi.mock('virtual:pwa-register', () => ({
+  registerSW: (options: RegisterOptions) => {
+    pwa.options = options;
+    return () => undefined;
+  },
+}));
 
 import {
   applyUpdate,
   checkForUpdate,
+  markAppStarted,
   onUpdateAvailable,
+  pwaRegisterError,
   RELOAD_FALLBACK_MS,
   resetForTests,
+  startPwaUpdates,
   UPDATE_CHECK_MS,
   watchForUpdates,
 } from './pwa-update';
@@ -127,6 +137,52 @@ describe('Nach Updates schauen', () => {
     installing.state = 'installed';
     installing.dispatchEvent(new Event('statechange'));
     expect(await result).toBe('update');
+  });
+});
+
+describe('Anmeldung', () => {
+  it('merkt sich einen Fehler bei der Anmeldung für die Statusseite', () => {
+    useContainer();
+    startPwaUpdates();
+    pwa.options?.onRegisterError?.(
+      new TypeError('Failed to register a ServiceWorker: A bad HTTP response code (404)'),
+    );
+    expect(pwaRegisterError()).toContain('(404)');
+  });
+
+  it('gesperrte Service Worker sind kein Fehler: Die Anmeldung liefert dann keine Registrierung', () => {
+    // workbox-window liest dann `registration.waiting` von undefined (z. B. Playwright `serviceWorkers: 'block'`)
+    for (const message of [
+      "Cannot read properties of undefined (reading 'waiting')", // Chrome
+      "undefined is not an object (evaluating 'this._registration.waiting')", // Safari
+      'can\'t access property "waiting", this._registration is undefined', // Firefox
+    ]) {
+      resetForTests();
+      useContainer();
+      startPwaUpdates();
+      pwa.options?.onRegisterError?.(new TypeError(message));
+      expect(pwaRegisterError(), message).toBeUndefined();
+    }
+  });
+});
+
+describe('Notausgang', () => {
+  afterEach(() => {
+    document.documentElement.removeAttribute('data-started');
+    document.body.replaceChildren();
+  });
+
+  it('markAppStarted schaltet ihn ab', () => {
+    markAppStarted();
+    expect(document.documentElement.hasAttribute('data-started')).toBe(true);
+  });
+
+  it('markAppStarted entfernt ein schon gezeigtes „Reparieren“ (Start nach mehr als 8 s)', () => {
+    const rescue = document.createElement('div');
+    rescue.id = 'rescue';
+    document.body.append(rescue);
+    markAppStarted();
+    expect(document.getElementById('rescue')).toBeNull();
   });
 });
 

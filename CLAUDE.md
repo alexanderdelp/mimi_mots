@@ -103,7 +103,7 @@ src/
   offline.ts         Zeile „Installation“ (B-120/B-128): Zustand des Service Workers, abgebrochene Updates
   pwa-update.ts      Vorlage Skill pwa: Service Worker anmelden, Updates suchen (Rückkehr, alle 30 min),
                      „Aktualisieren“, markAppStarted() für den Notausgang (+ pwa-update.test.ts)
-  update-hinweis.ts  Hinweis „Neue Version verfügbar“, nur im Elternbereich
+  update-hinweis.ts  Vorlage Skill pwa: Hinweis „Neue Version verfügbar“ (+ Test), nur im Elternbereich
   components/        app-header.ts, avatar.ts, choice-tile.ts, copy-text.ts, fit-text.ts,
                      drag-move.ts, icons.ts, long-press.ts, timer-dial.ts
   styles/            pwa-basis.css (Vorlage Skill pwa), tokens.css, base.css, components.css, je Ansicht
@@ -152,7 +152,7 @@ Regeln: Auswahlkacheln einer Gruppe haben immer gleiche Größe; Rahmendicke-Wec
 
 ## iPad/PWA-Besonderheiten
 - Zielgeräte: iPad quer (zuerst), iPhone quer; **älteste iOS-Version: 15** (daher `build.target: ['safari15']` in `vite.config.ts` – Vite 8 baut sonst für Safari 16.4, ältere iPads zeigen dann einen weißen Bildschirm). Neue CSS- und JS-Funktionen nur, wenn Safari 15 sie kann (z. B. keine Container-Queries).
-- PWA-Grundlagen nach dem gemeinsamen Skill `pwa` (`~/.claude/skills/pwa`, prüfen mit `python3 ~/.claude/skills/pwa/pruefen.py`). Vorlagen unverändert in `src/pwa-update.ts` (+ Test), `src/styles/pwa-basis.css` (vor den eigenen Styles), `worker/alte-hauptdateien.ts` (+ Test), Notausgang in `index.html` (Farben und Größen von Mimi & Mots). Abweichungen: Der Hinweis „Neue Version verfügbar“ (`src/update-hinweis.ts`, `UpdateHinweis.tsx` ohne Framework) erscheint **nur im Elternbereich** – für das Kind kein Popup (`anforderungen.md`); sonst wird eine neue Version beim nächsten Start aktiv. Zoomen bleibt gesperrt (`user-scalable=no`, Leitprinzip 2). Manifest-`id` `./` nie ändern (sonst gilt die installierte App als neue App).
+- PWA-Grundlagen nach dem gemeinsamen Skill `pwa` (`~/.claude/skills/pwa`, prüfen mit `python3 ~/.claude/skills/pwa/pruefen.py`). Vorlagen unverändert in `src/pwa-update.ts`, `src/update-hinweis.ts` (je + Test), `src/styles/pwa-basis.css` (vor den eigenen Styles), `worker/alte-hauptdateien.ts` (+ Test; `worker-index.ts` nicht, der eigene Worker ruft `replaceStaleEntry` auf). Abweichungen: Der Hinweis „Neue Version verfügbar“ erscheint **nur im Elternbereich** (`mountUpdateHinweis(view)` in `views/admin.ts`, Farben in `admin.css`) – für das Kind kein Popup (Nutzerentscheidung 2026-12-09, `anforderungen.md`); sonst wird eine neue Version beim nächsten Start aktiv. Notausgang in `index.html` mit der Logik der Vorlage (`KEEP_CACHES` leer, es gibt keine eigenen Caches), aber in Farben und Schrift von Mimi & Mots mit 88-px-Knopf (Leitprinzip 3). Zoomen bleibt gesperrt (`user-scalable=no`, Leitprinzip 2). Manifest-`id` `./` nie ändern (sonst gilt die installierte App als neue App).
 - `display: standalone`, `apple-mobile-web-app-capable`, `apple-touch-icon`, Statusleiste `default`. `apple-touch-icon.png`, `apple-touch-icon-precomposed.png` und `favicon.ico` liegen zusätzlich im Wurzelverzeichnis `public/` (dort fragt iOS direkt nach; `npm run icons` erzeugt sie mit).
 - iOS ignoriert `orientation` im Manifest → im Hochformat Overlay mit Rad schlagendem Begleiter und Dreh-Symbol zeigen (ohne Text).
 - `touch-action: manipulation`, `user-select: none`, `overscroll-behavior: none`, `-webkit-touch-callout: none`, kein Doppeltipp-Zoom.

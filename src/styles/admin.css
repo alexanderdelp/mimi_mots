@@ -160,8 +160,7 @@
 .admin__word {
   width: var(--word-size, 44px);
   height: var(--word-size, 44px);
-  /* pwa-basis.css gibt Knöpfen 44 px Mindestmaß – auf dem iPhone sind die Wörter kleiner (B-119) */
-  min-width: 0;
+  /* pwa-basis.css gibt Knöpfen 44 px Mindesthöhe – auf dem iPhone sind die Wörter kleiner (B-119) */
   min-height: 0;
   padding: 0;
   display: grid;

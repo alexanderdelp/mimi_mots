@@ -25,9 +25,22 @@ function announce(): void {
   for (const listener of listeners) listener();
 }
 
-/** Nach dem ersten Zeichnen aufrufen: schaltet den Notausgang (notausgang.html) ab. */
+/**
+ * Nach dem ersten Zeichnen aufrufen: schaltet den Notausgang (notausgang.html) ab. Startet die App erst
+ * nach mehr als 8 s (langsames Netz, altes Gerät), verschwindet ein schon gezeigtes „Reparieren“ wieder.
+ */
 export function markAppStarted(): void {
   document.documentElement.setAttribute('data-started', '');
+  document.getElementById('rescue')?.remove();
+}
+
+/**
+ * Liefert die Anmeldung keine Registrierung (Service Worker gesperrt, z. B. Playwright
+ * `serviceWorkers: 'block'`), scheitert workbox-window an `registration.waiting`. Das ist kein Fehler
+ * der App: Es gibt dann einfach keinen Service Worker.
+ */
+function isMissingRegistration(error: unknown): boolean {
+  return error instanceof TypeError && /\bwaiting\b/.test(error.message);
 }
 
 /** Service Worker anmelden und nach Updates schauen. Einmal beim Start aufrufen. */
@@ -42,6 +55,7 @@ export function startPwaUpdates(): void {
       if (reg.waiting) announce(); // schon beim letzten Besuch geladen, aber nicht aktiviert
     },
     onRegisterError: (error: unknown) => {
+      if (isMissingRegistration(error)) return;
       registerError = error instanceof Error ? error.message : String(error);
     },
   });

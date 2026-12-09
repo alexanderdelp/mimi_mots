@@ -65,11 +65,7 @@ test.describe('B-120 Offline-Anzeige im Elternbereich', () => {
     test('AT-120.5: Browser ohne Service Worker zeigt „Kein Service Worker“', async ({ page }) => {
       await page.goto('./');
       await openOther(page);
-      // Playwright sperrt, indem register() ohne Registrierung zurückkommt; daran scheitert
-      // workbox-window in der Anmeldung aus pwa-update.ts (Skill pwa) – dann steht der Fehler da
-      await expect(label(page)).toHaveText(
-        /^(Kein Service Worker|Nicht möglich \(Browser\)|Fehler: .+)$/,
-      );
+      await expect(label(page)).toHaveText(/^(Kein Service Worker|Nicht möglich \(Browser\))$/);
     });
   });
 

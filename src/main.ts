@@ -141,9 +141,8 @@ function start(app: HTMLElement) {
   showView(store.getState().view);
   showOverlay();
   // B-129: gestartet – der Notausgang in index.html bleibt aus (bzw. verschwindet wieder, falls die
-  // App erst nach mehr als 8 s startet)
+  // App erst nach mehr als 8 s startet; das macht markAppStarted() aus der Vorlage)
   markAppStarted();
-  document.getElementById('rescue')?.remove();
 }
 
 const app = document.querySelector<HTMLDivElement>('#app');

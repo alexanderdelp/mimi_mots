@@ -168,20 +168,22 @@ describe('B-125 nur https', () => {
 });
 
 describe('B-130 alte Startseite aus dem Cache', () => {
-  const PAGE = `<script type="module" crossorigin src="/assets/index-NEU1.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-NEU2.css">`;
+  // Dateinamen wie bei Vite: Name, „-“ und ein Hash aus 8 Zeichen (alte-hauptdateien.ts erkennt
+  // Hauptdateien daran)
+  const PAGE = `<script type="module" crossorigin src="/assets/index-NEU1hash.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-NEU2hash.css">`;
   const assets: Env = {
     ...env,
     ASSETS: {
       fetch: vi.fn(async (request: Request) => {
         const path = new URL(request.url).pathname;
         if (path === '/') return new Response(PAGE, { headers: { 'content-type': 'text/html' } });
-        if (path === '/assets/index-NEU1.js') {
+        if (path === '/assets/index-NEU1hash.js') {
           return new Response('neues skript', {
             headers: { 'content-type': 'text/javascript', 'cache-control': 'public' },
           });
         }
-        if (path === '/assets/index-NEU2.css') {
+        if (path === '/assets/index-NEU2hash.css') {
           return new Response('neuer stil', { headers: { 'content-type': 'text/css' } });
         }
         return new Response('fehlt', { status: 404 });

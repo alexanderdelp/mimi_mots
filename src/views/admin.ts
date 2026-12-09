@@ -1185,7 +1185,9 @@ export function renderAdmin(store: Store): ViewHandle {
     body.append(overviewPanel, ...SECTIONS.map(([value]) => panels[value]));
   }
   view.append(createAppHeader({ start: headerStart, end: forChild }), body);
-  // Skill pwa: „Neue Version verfügbar“ – nur hier im Elternbereich, nie für das Kind
+  // Skill pwa: „Neue Version verfügbar“ (Vorlage update-hinweis.ts) – nur hier im Elternbereich,
+  // nie für das Kind (Nutzerentscheidung 2026-12-09); sonst wird eine neue Version beim nächsten
+  // Start aktiv. Aussehen: .view--admin .update in admin.css
   const stopUpdateHinweis = mountUpdateHinweis(view);
   render();
 

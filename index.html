@@ -25,12 +25,19 @@
       Als letztes Element in den <head> der index.html setzen, NAME ersetzen. Die App ruft nach dem
       ersten Zeichnen `markAppStarted()` aus pwa-update.ts auf. Tut sie das nicht innerhalb von 8 s
       (Skript fehlt, bricht ab, alte Startseite aus dem Cache), erscheint „Reparieren“: Service Worker
-      abmelden, alle Caches leeren, neu laden. Daten in IndexedDB und localStorage bleiben unangetastet.
+      abmelden, Caches leeren, neu laden. Daten in IndexedDB und localStorage bleiben unangetastet, ebenso
+      die Caches in KEEP_CACHES. Startet die App doch noch, entfernt `markAppStarted()` den Hinweis wieder.
       Die ersten Fehlermeldungen stehen klein darunter – so sieht man auf dem iPad ohne Web-Inspector,
       was fehlt. Bewusst ohne Module und ohne neue Sprachmittel, damit es auch läuft, wenn sonst nichts läuft.
+      Eine Content-Security-Policy ohne 'unsafe-inline' sperrt dieses Skript: dann seinen SHA-256-Hash in
+      script-src aufnehmen (siehe SKILL.md, Stolperfallen).
+      mimi_mots: Farben, Schrift und 88-px-Knopf von Mimi & Mots (CLAUDE.md, iPad/PWA-Besonderheiten).
     -->
     <script>
       (function () {
+        // Caches, die „Reparieren“ behält (Anfang des Namens), z. B. große Sprachdaten, die die App selbst
+        // versioniert: ['translat0r-ocr-', 'translat0r-tts-']. Leer: alle Caches werden geleert.
+        var KEEP_CACHES = [];
         var errors = [];
         function note(text) {
           if (text && errors.length < 5) errors.push(String(text).slice(0, 200));
@@ -46,6 +53,11 @@
         addEventListener('unhandledrejection', function (e) {
           note(e.reason && e.reason.message ? e.reason.message : e.reason);
         });
+        function dispensable(name) {
+          for (var i = 0; i < KEEP_CACHES.length; i++)
+            if (name.indexOf(KEEP_CACHES[i]) === 0) return false;
+          return true;
+        }
         function repair() {
           var jobs = [];
           if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
@@ -63,7 +75,7 @@
             jobs.push(
               caches.keys().then(function (keys) {
                 return Promise.all(
-                  keys.map(function (k) {
+                  keys.filter(dispensable).map(function (k) {
                     return caches.delete(k);
                   }),
                 );

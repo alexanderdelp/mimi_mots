@@ -1,6 +1,9 @@
 /*
  * PWA-Grundlagen – Vorlage aus dem Skill `pwa`. Als `src/styles/pwa-basis.css` übernehmen und vor den
- * eigenen Styles laden. Farben, Schriften und Abstände legt das Projekt fest (eigene Datei).
+ * eigenen Styles laden, am sichersten als erste Zeile der eigenen Haupt-CSS:
+ *   @import './pwa-basis.css';
+ * (Ein Import in main.ts landet im Build hinter den eigenen Styles, wenn mehrere Eingänge dieselbe CSS
+ * laden.) Farben, Schriften und Abstände legt das Projekt fest (eigene Datei).
  */
 
 :root {
@@ -37,6 +40,7 @@ body {
   min-height: 100dvh; /* dvh statt vh: berücksichtigt die ein- und ausfahrende Leiste in Safari */
 }
 
+/* Bedienelemente in der Schrift der Seite (Browser nehmen sonst 13,3 px Systemschrift) */
 button,
 input,
 select,
@@ -63,10 +67,12 @@ textarea,
   touch-action: manipulation;
 }
 
+/* Tippflächen ab 44 px: hier nur die Höhe. Eine Mindestbreite für alle Knöpfe sprengt Raster (Tage
+   im Kalender) und lässt Knöpfe in Flex-Zeilen unter ihre Beschriftung schrumpfen. Knöpfe nur mit
+   Symbol oder einem Zeichen bekommen sie selbst: min-width: var(--tap-min) */
 button,
 [role='button'] {
   min-height: var(--tap-min);
-  min-width: var(--tap-min);
   cursor: pointer;
   -webkit-user-select: none;
   user-select: none;
@@ -87,7 +93,8 @@ button,
   }
 }
 
-/* Hinweis „Neue Version verfügbar“ (UpdateHinweis). Farben über --update-bg / --update-fg anpassen. */
+/* Hinweis „Neue Version verfügbar“ (UpdateHinweis). Farben über --update-bg / --update-fg anpassen.
+   Ist kein Platz für Text und Knopf nebeneinander (Handy), steht der Knopf rechts darunter. */
 .update {
   position: fixed;
   z-index: 1000;
@@ -98,8 +105,9 @@ button,
   margin: 0 auto;
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.75rem 1rem;
   padding: 0.75rem 1rem;
   border-radius: 16px;
   background: var(--update-bg, #1f2937);
@@ -117,6 +125,7 @@ button,
 }
 
 .update button {
+  margin-left: auto;
   min-height: 48px;
   padding: 0 1rem;
   border: none;

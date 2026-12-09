@@ -7,23 +7,22 @@
  * nie). Statt 404 gibt es dann Skript bzw. Stil der aktuellen Version: Die App startet und holt sich
  * die neue Version. Alle anderen fehlenden Dateien bleiben 404.
  *
- * Einbinden im Worker (braucht in wrangler.jsonc unter "assets" "run_worker_first": true oder
- * mindestens für "/assets/index-*"):
+ * Hauptdateien sind die, die die Startseite selbst lädt (`<script src>`, `<link href>` mit .css), erkannt
+ * am Namen vor dem Hash: `index-*` bei einem Vite-Eingang, sonst der Name des Eingangs, z. B. `main-*`.
+ * Vorausgesetzt sind Vites Standardnamen `[name]-[hash]` mit 8 Zeichen Hash.
+ *
+ * Einbinden: Projekte ohne eigenen Worker-Code übernehmen `worker-index.ts` als `worker/index.ts` (dort
+ * auch die Einstellungen für wrangler.jsonc und der SPA-Modus). Sonst im eigenen Worker:
  *
  *   const response = await env.ASSETS.fetch(request);
  *   return (await replaceStaleEntry(request, response, env.ASSETS)) ?? response;
  *
- * Mit "not_found_handling": "single-page-application" liefert Cloudflare für eine fehlende Datei die
- * index.html mit 200 statt 404. Dann eine HTML-Antwort unter STALE_ENTRY vorher als 404 weitergeben
- * (so in kalender, worker/index.ts):
- *
- *   const missing = STALE_ENTRY.test(pathname) && response.headers.get('content-type')?.startsWith('text/html')
- *     ? new Response(null, { status: 404 }) : response;
- *   return (await replaceStaleEntry(request, missing, env.ASSETS)) ?? response;
+ * Mit "not_found_handling": "single-page-application" kommt für eine fehlende Datei die index.html mit
+ * 200 statt 404. Dann eine HTML-Antwort unter /assets/ vorher zu 404 machen (siehe `worker-index.ts`).
  */
 
-/** Hauptskript bzw. -stil der App (Name mit Hash, ändert sich mit jeder Version). */
-export const STALE_ENTRY = /^\/assets\/index-[\w-]+\.(js|css)$/;
+/** Hauptskript bzw. -stil der App: Name des Eingangs, dann der Hash (ändert sich mit jeder Version). */
+export const STALE_ENTRY = /^\/assets\/([^/]+)-[\w-]{8}\.(js|css)$/;
 
 /** Was der Worker von den statischen Dateien braucht (Cloudflare: env.ASSETS). */
 export interface AssetFetcher {
@@ -40,17 +39,25 @@ export async function replaceStaleEntry(
   assets: AssetFetcher,
 ): Promise<Response | null> {
   const url = new URL(request.url);
-  if (response.status !== 404 || !STALE_ENTRY.test(url.pathname)) return null;
+  const stale = STALE_ENTRY.exec(url.pathname);
+  if (response.status !== 404 || !stale) return null;
   const page = await assets.fetch(new Request(new URL('/', url)));
   if (!page.ok) return null;
-  const html = await page.text();
-  const match = url.pathname.endsWith('.css')
-    ? /<link[^>]*href="\.?(\/assets\/index-[\w-]+\.css)"/.exec(html)
-    : /<script[^>]*src="\.?(\/assets\/index-[\w-]+\.js)"/.exec(html); // "./assets/…" bei base: './'
-  if (!match || match[1] === url.pathname) return null;
-  const asset = await assets.fetch(new Request(new URL(match[1], url), request));
+  const current = findEntry(await page.text(), stale[1], stale[2]);
+  if (!current || current === url.pathname) return null;
+  const asset = await assets.fetch(new Request(new URL(current, url), request));
   if (!asset.ok) return null;
   const out = new Response(asset.body, asset);
   out.headers.set('cache-control', 'no-store'); // unter dem alten Namen liegt kein fester Inhalt
   return out;
+}
+
+/** Pfad der Datei, die die Startseite unter diesem Namen lädt ("./assets/…" bei base: './'). */
+function findEntry(html: string, name: string, type: string): string | undefined {
+  const links =
+    type === 'css'
+      ? html.matchAll(/<link[^>]*href="\.?(\/assets\/[^"]+\.css)"/g)
+      : html.matchAll(/<script[^>]*src="\.?(\/assets\/[^"]+\.js)"/g);
+  for (const [, path] of links) if (STALE_ENTRY.exec(path)?.[1] === name) return path;
+  return undefined;
 }

@@ -1,10 +1,7 @@
 /**
- * Hinweis „Neue Version verfügbar“ – `UpdateHinweis.tsx` aus dem Skill `pwa` ohne Framework: gleiche
- * Logik mit `onUpdateAvailable` und `activateUpdate` aus `pwa-update.ts`, gleiche Texte, Aussehen
- * `.update` in `pwa-basis.css`.
- *
- * mimi_mots zeigt ihn nur im Elternbereich (views/admin.ts): Für das Kind gibt es kein Popup, eine
- * neue Version wird sonst beim nächsten Start aktiv (anforderungen.md, Service Worker).
+ * Hinweis „Neue Version verfügbar“ ohne Framework – Vorlage aus dem Skill `pwa` (nach mimi_mots).
+ * Nach `src/update-hinweis.ts` übernehmen; gleiche Logik und Texte wie `UpdateHinweis.tsx`. Aussehen:
+ * `.update` in `basis.css`. Aufruf einmal beim Start, z. B. `mountUpdateHinweis(document.body)`.
  */
 import { activateUpdate, onUpdateAvailable } from './pwa-update';
 
