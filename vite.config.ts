@@ -63,14 +63,18 @@ export default defineConfig({
   // B-122: /api wie im Worker an Neon weiterleiten (Anmeldung und Datenbank)
   server: { port: DEV_PORT, strictPort: true, proxy: neonProxy(DEV_PORT) },
   preview: { port: PREVIEW_PORT, strictPort: true, proxy: neonProxy(PREVIEW_PORT) },
+  // Älteste iOS-Version ist 15 (Skill pwa): Ohne Ziel baut Vite 8 für Safari 16.4 – auf älteren
+  // iPads bliebe der Bildschirm weiß.
+  build: { target: ['safari15'] },
   plugins: [
     stimmwahl(),
     // Service Worker (B-51): alle Dateien vorab speichern, damit die App offline läuft.
-    // Neue Versionen werden still beim nächsten Start aktiv (kein Hinweis für das Kind).
+    // Neue Versionen werden beim nächsten Start aktiv oder im Elternbereich auf Tippen (Skill pwa,
+    // src/pwa-update.ts) – kein Hinweis für das Kind.
     VitePWA({
       strategies: 'generateSW',
       registerType: 'prompt', // kein skipWaiting/clientsClaim → Update erst beim nächsten Start
-      injectRegister: false, // B-120: eigene Anmeldung in src/offline.ts, damit Fehler sichtbar werden
+      injectRegister: false, // angemeldet wird in src/pwa-update.ts (Vorlage aus dem Skill pwa)
       manifest: false, // eigenes public/manifest.webmanifest (B-50)
       workbox: {
         globPatterns: ['**/*.{html,js,css,woff2,svg,png,webp,mp3,webmanifest}'],
@@ -82,7 +86,8 @@ export default defineConfig({
   ],
   test: {
     environment: 'node', // B-91: DOM-Tests wählen jsdom selbst (@vitest-environment jsdom)
-    include: ['tests/**/*.test.ts'],
+    // Tests der Vorlagen aus dem Skill pwa liegen neben ihren Dateien (src/, worker/)
+    include: ['tests/**/*.test.ts', 'src/**/*.test.ts', 'worker/**/*.test.ts'],
     setupFiles: ['tests/setup.ts'], // B-121: ohne Weihnachtsmütze, egal in welchem Monat
   },
 });

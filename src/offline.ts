@@ -1,7 +1,9 @@
-// B-120: Service Worker anmelden und seinen Zustand für die Zeile „Offline“ (seit B-128
-// „Installation“) im Elternbereich lesen; B-128: Update auf Knopfdruck.
-// Grund: Auf dem iPad startete die installierte App ohne Internet nicht. Die Zeile zeigt direkt auf
-// dem Gerät, ob die App offline bereit ist, statt dass man raten muss.
+// B-120: Zustand des Service Workers für die Zeile „Offline“ (seit B-128 „Installation“) im
+// Elternbereich lesen. Grund: Auf dem iPad startete die installierte App ohne Internet nicht. Die
+// Zeile zeigt direkt auf dem Gerät, ob die App offline bereit ist, statt dass man raten muss.
+// Anmelden, nach Updates suchen und „Aktualisieren“ (B-128): src/pwa-update.ts (Vorlage aus dem
+// Skill pwa); von dort kommt auch der Fehler beim Anmelden.
+import { pwaRegisterError } from './pwa-update';
 
 /** Zustand des Service Workers, so wie ihn die Seite sieht. */
 export interface OfflineInfo {
@@ -27,7 +29,6 @@ export interface OfflineInfo {
   installFailed: boolean;
 }
 
-let registerError: string | null = null;
 let installFailed = false;
 
 /** Text der Zeile „Offline“: kurz, ein Zustand, dazu die Zahl der gespeicherten Dateien.
@@ -55,24 +56,28 @@ function watch(worker: ServiceWorker | null) {
   });
 }
 
-/** Meldet den Service Worker an (ersetzt das Skript von vite-plugin-pwa, damit Fehler sichtbar
- *  werden) und bittet um dauerhaften Speicher, damit der Browser die Dateien nicht wegräumt. */
-export function registerServiceWorker(url = '/sw.js'): void {
+/**
+ * Merkt sich abgebrochene Updates (für „Update unterbrochen“) und bittet um dauerhaften Speicher,
+ * damit der Browser die Dateien nicht wegräumt. Angemeldet wird der Service Worker in
+ * pwa-update.ts; hier nur zuschauen – bei der ersten Installation ab „aktiv“, sonst ab dem Start.
+ */
+export function watchInstallation(): void {
   if (!('serviceWorker' in navigator)) return;
-  window.addEventListener('load', () => {
-    navigator.serviceWorker
-      .register(url, { scope: '/' })
-      .then((reg) => {
-        // WebKit mit gesperrten Service Workern liefert hier keine Registrierung
-        if (!reg) return;
-        watch(reg.installing);
-        reg.addEventListener('updatefound', () => watch(reg.installing));
-      })
-      .catch((error: unknown) => {
-        registerError = error instanceof Error ? error.message : String(error);
-      });
+  const followed = new WeakSet<ServiceWorkerRegistration>();
+  const follow = (reg: ServiceWorkerRegistration | undefined) => {
+    // WebKit mit gesperrten Service Workern liefert hier keine Registrierung
+    if (!reg || followed.has(reg)) return;
+    followed.add(reg);
+    watch(reg.installing);
+    reg.addEventListener('updatefound', () => watch(reg.installing));
+  };
+  const start = () => {
+    navigator.serviceWorker.getRegistration().then(follow, () => undefined);
+    void navigator.serviceWorker.ready.then(follow);
     navigator.storage?.persist?.().catch(() => undefined);
-  });
+  };
+  if (document.readyState === 'complete') start();
+  else window.addEventListener('load', start, { once: true });
 }
 
 /** Liest den aktuellen Zustand (Registrierung, Kontrolle, Precache, Speicher). */
@@ -86,7 +91,7 @@ export async function readOfflineInfo(): Promise<OfflineInfo> {
     waiting: false,
     files: 0,
     persisted: null,
-    error: registerError,
+    error: pwaRegisterError() ?? null,
     installFailed,
   };
   if (!info.supported) return info;
@@ -108,24 +113,4 @@ export async function readOfflineInfo(): Promise<OfflineInfo> {
     info.error = error instanceof Error ? error.message : String(error);
   }
   return info;
-}
-
-/** B-128: beim Öffnen der Seite „System“ nachsehen, ob es eine neue Version gibt – die installierte
- *  App bleibt auf dem iPad oft lange offen und fragt sonst selten nach. */
-export async function checkForUpdate(): Promise<void> {
-  try {
-    await (await navigator.serviceWorker?.getRegistration())?.update();
-  } catch {
-    // offline oder gesperrt: dann eben beim nächsten Mal
-  }
-}
-
-/** B-128: Knopf „Aktualisieren“ – die wartende Version übernimmt sofort, danach lädt die Seite neu.
- *  Liefert false, wenn keine Version wartet. */
-export async function applyUpdate(reload: () => void = () => location.reload()): Promise<boolean> {
-  const waiting = (await navigator.serviceWorker?.getRegistration())?.waiting;
-  if (!waiting) return false;
-  navigator.serviceWorker.addEventListener('controllerchange', reload, { once: true });
-  waiting.postMessage({ type: 'SKIP_WAITING' });
-  return true;
 }

@@ -171,7 +171,9 @@ test.describe('B-61 Leitprinzipien', () => {
     await page.evaluate(() => {
       const b = document.createElement('button');
       b.textContent = 'klein';
-      b.style.cssText = 'position:absolute;left:0;top:0;width:40px;height:40px;background:#2e9d3a';
+      // ohne die 44-px-Mindestgröße aus pwa-basis.css (Skill pwa), sonst wäre die Probe größer
+      b.style.cssText =
+        'position:absolute;left:0;top:0;width:40px;height:40px;min-width:0;min-height:0;background:#2e9d3a';
       document.body.append(b);
     });
     expect(await redOrGreen(page)).toContainEqual(expect.stringContaining('backgroundColor'));

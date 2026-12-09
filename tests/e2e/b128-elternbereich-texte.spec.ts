@@ -76,7 +76,8 @@ test.describe('B-128 Elternbereich', () => {
   test('AT-128.4: wartet eine neue Version, aktualisiert „Aktualisieren“ die App', async ({
     page,
   }) => {
-    // Service Worker als Attrappe: erst ohne, dann mit wartender Version
+    // Service Worker als Attrappe: erst ohne, dann mit wartender Version. Die echte Anmeldung
+    // (pwa-update.ts) bleibt hängen, damit die App die Attrappe nimmt.
     await page.addInitScript(() => {
       const w = window as unknown as {
         __posted: unknown[];
@@ -88,9 +89,15 @@ test.describe('B-128 Elternbereich', () => {
       w.__updates = 0;
       w.__waiting = false;
       const listeners: (() => void)[] = [];
-      const waiting = { postMessage: (m: unknown) => w.__posted.push(m) };
+      const waiting = {
+        state: 'installed',
+        postMessage: (m: unknown) => w.__posted.push(m),
+        addEventListener: () => undefined,
+      };
       const sw = navigator.serviceWorker;
+      sw.register = () => new Promise(() => undefined);
       const reg = {
+        addEventListener: () => undefined,
         get active() {
           return {};
         },

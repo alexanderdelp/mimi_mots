@@ -1,3 +1,5 @@
+// Skill pwa: Grundlagen für iPhone/iPad (Vorlage), vor den eigenen Styles
+import './styles/pwa-basis.css';
 import './styles/tokens.css';
 import './styles/base.css';
 // B-92: eine Datei je Ansicht, damit parallele Aufgaben selten dieselbe Datei ändern
@@ -16,7 +18,8 @@ import { COMPANION_NAMES, cartwheelAvatarUrl } from './components/avatar';
 import { icon } from './components/icons';
 import { DESK_QUERY, isParentPath } from './desk';
 import { BUILD, stageBadge } from './env';
-import { registerServiceWorker } from './offline';
+import { watchInstallation } from './offline';
+import { markAppStarted, startPwaUpdates } from './pwa-update';
 import { load, persistOnChange } from './storage';
 import { createStore, type Store, type ViewName } from './state';
 import { createApi } from './sync/api';
@@ -137,8 +140,9 @@ function start(app: HTMLElement) {
   if (isParentPath(location.pathname)) store.dispatch({ type: 'admin' });
   showView(store.getState().view);
   showOverlay();
-  // B-129: gestartet – der Notausgang in index.html bleibt aus (bzw. verschwindet wieder)
-  document.documentElement.setAttribute('data-started', '');
+  // B-129: gestartet – der Notausgang in index.html bleibt aus (bzw. verschwindet wieder, falls die
+  // App erst nach mehr als 8 s startet)
+  markAppStarted();
   document.getElementById('rescue')?.remove();
 }
 
@@ -146,5 +150,10 @@ const app = document.querySelector<HTMLDivElement>('#app');
 if (app) {
   start(app);
 }
-// B-51/B-120: nur im Build gibt es einen Service Worker (der Dev-Server erzeugt keinen)
-if (import.meta.env.PROD) registerServiceWorker();
+// B-51/B-120: nur im Build gibt es einen Service Worker (der Dev-Server erzeugt keinen). Anmelden
+// und nach Updates suchen: Vorlage aus dem Skill pwa; die Zeile „Installation“ merkt sich
+// abgebrochene Updates (offline.ts).
+if (import.meta.env.PROD) {
+  startPwaUpdates();
+  watchInstallation();
+}

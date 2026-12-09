@@ -1,0 +1,127 @@
+/*
+ * PWA-Grundlagen – Vorlage aus dem Skill `pwa`. Als `src/styles/pwa-basis.css` übernehmen und vor den
+ * eigenen Styles laden. Farben, Schriften und Abstände legt das Projekt fest (eigene Datei).
+ */
+
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --tap-min: 44px; /* kleinste Tippfläche (Apple-Richtlinie) */
+  -webkit-text-size-adjust: 100%; /* iOS vergrößert Text sonst beim Drehen */
+  -webkit-tap-highlight-color: transparent;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  overscroll-behavior: none; /* kein Federn (Dopsen) der ganzen Seite an den Enden – wirkt wie eine App */
+}
+
+/* Innere Scrollbereiche: an den Enden nicht auf die Seite durchreichen. iOS kann overscroll-behavior
+   erst ab Version 16 – auf älteren Geräten federt die Seite weiter. */
+.scrollbereich {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+body {
+  min-height: 100dvh; /* dvh statt vh: berücksichtigt die ein- und ausfahrende Leiste in Safari */
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/* Unter 16 px zoomt iOS beim Antippen in das Feld */
+input,
+select,
+textarea {
+  font-size: max(16px, 1em);
+}
+
+/* Kein Doppeltipp-Zoom auf Bedienelementen – ohne das Zoomen per Geste zu verbieten */
+a,
+button,
+input,
+label,
+select,
+textarea,
+[role='button'] {
+  touch-action: manipulation;
+}
+
+button,
+[role='button'] {
+  min-height: var(--tap-min);
+  min-width: var(--tap-min);
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none; /* kein Kontextmenü bei langem Druck */
+}
+
+/* Hover nur, wo es eine Maus gibt – auf Touch bleibt ein Hover-Zustand sonst „kleben“:
+   @media (hover: hover) { .knopf:hover { … } } */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Hinweis „Neue Version verfügbar“ (UpdateHinweis). Farben über --update-bg / --update-fg anpassen. */
+.update {
+  position: fixed;
+  z-index: 1000;
+  left: calc(var(--safe-left) + 1rem);
+  right: calc(var(--safe-right) + 1rem);
+  bottom: calc(var(--safe-bottom) + 1rem);
+  max-width: 32rem;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 16px;
+  background: var(--update-bg, #1f2937);
+  color: var(--update-fg, #fff);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.2);
+}
+
+.update span {
+  display: flex;
+  flex-direction: column;
+}
+
+.update small {
+  opacity: 0.85;
+}
+
+.update button {
+  min-height: 48px;
+  padding: 0 1rem;
+  border: none;
+  border-radius: 12px;
+  background: var(--update-fg, #fff);
+  color: var(--update-bg, #1f2937);
+  font-weight: 700;
+}

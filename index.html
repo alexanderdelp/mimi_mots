@@ -20,11 +20,16 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png" />
+    <!--
+      Notausgang gegen den weißen Bildschirm – Vorlage aus dem Skill `pwa` (nach mimi_mots B-129).
+      Als letztes Element in den <head> der index.html setzen, NAME ersetzen. Die App ruft nach dem
+      ersten Zeichnen `markAppStarted()` aus pwa-update.ts auf. Tut sie das nicht innerhalb von 8 s
+      (Skript fehlt, bricht ab, alte Startseite aus dem Cache), erscheint „Reparieren“: Service Worker
+      abmelden, alle Caches leeren, neu laden. Daten in IndexedDB und localStorage bleiben unangetastet.
+      Die ersten Fehlermeldungen stehen klein darunter – so sieht man auf dem iPad ohne Web-Inspector,
+      was fehlt. Bewusst ohne Module und ohne neue Sprachmittel, damit es auch läuft, wenn sonst nichts läuft.
+    -->
     <script>
-      // B-129: Notausgang gegen den weißen Bildschirm. Startet die App nicht (Skript fehlt oder
-      // bricht ab), erscheint nach ein paar Sekunden „Reparieren“: Das meldet den Service Worker
-      // ab und leert nur dessen Cache – Kinder und Lernstand (localStorage) bleiben erhalten.
-      // Bewusst ohne Module und ohne neue Sprachmittel, damit es auch läuft, wenn sonst nichts läuft.
       (function () {
         var errors = [];
         function note(text) {
@@ -95,9 +100,8 @@
           };
           var hint = document.createElement('p');
           hint.style.cssText = 'margin:0;font-size:16px;font-weight:500;max-width:640px';
-          hint.textContent = 'Lädt die App neu aus dem Internet. Kinder und Lernstand bleiben.';
+          hint.textContent = 'Lädt die App neu aus dem Internet. Deine Daten bleiben erhalten.';
           var details = document.createElement('p');
-          details.className = 'rescue__errors';
           details.style.cssText =
             'margin:0;font-size:13px;font-weight:400;max-width:640px;word-break:break-all;opacity:.7';
           details.textContent = errors.join(' · ');
