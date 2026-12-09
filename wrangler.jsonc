@@ -42,6 +42,13 @@
     "NEON_DATA_URL": "https://ep-plain-hat-b9e17b34.apirest.c-7.eu-central-1.aws.neon.tech/neondb/rest/v1",
     "NEON_AUTH_ORIGIN": "https://mimimots.bytekaska.de",
   },
+  // Skill neon: tägliche Sicherung der Datenbank nach R2 (worker/sicherung.ts), nur Produktion –
+  // deshalb oben und nicht im Block `previews` (Vorschauen sichern nie). Cron wie SICHERUNG_CRON in
+  // worker/index.ts. Secret (nicht hier, nur Produktion): SICHERUNG_DATABASE_URL – siehe docs/betrieb.md.
+  "triggers": { "crons": ["17 3 * * *"] },
+  "r2_buckets": [
+    { "binding": "SICHERUNG", "bucket_name": "mimimots-sicherung", "jurisdiction": "eu" },
+  ],
   // Eigene Domain; previews_enabled liefert jede Vorschau unter <branch>.mimimots.bytekaska.de aus.
   "routes": [
     { "pattern": "mimimots.bytekaska.de", "custom_domain": true, "previews_enabled": true },

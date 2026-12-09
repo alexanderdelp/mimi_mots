@@ -25,6 +25,7 @@
     "db:allow": "node scripts/db-allow.mjs"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.5.17",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.64.1",
     "@types/node": "^26.6.6",
@@ -43,6 +44,7 @@
     "wrangler": "^4.162.0"
   },
   "dependencies": {
-    "@fontsource-variable/nunito": "^5.3.0"
+    "@fontsource-variable/nunito": "^5.3.0",
+    "@neondatabase/serverless": "^1.2.2"
   }
 }

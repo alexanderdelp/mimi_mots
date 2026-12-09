@@ -86,8 +86,15 @@ export default defineConfig({
   ],
   test: {
     environment: 'node', // B-91: DOM-Tests wählen jsdom selbst (@vitest-environment jsdom)
-    // Tests der Vorlagen aus dem Skill pwa liegen neben ihren Dateien (src/, worker/)
-    include: ['tests/**/*.test.ts', 'src/**/*.test.ts', 'worker/**/*.test.ts'],
+    // Tests der Vorlagen aus den Skills pwa und neon liegen neben ihren Dateien (src/, worker/, scripts/)
+    include: [
+      'tests/**/*.test.ts',
+      'src/**/*.test.ts',
+      'worker/**/*.test.ts',
+      'scripts/**/*.test.ts',
+    ],
+    // Skill neon: Tests mit PGlite (echtes Postgres im Prozess) starten mehrere Datenbanken je Test
+    testTimeout: 30_000,
     setupFiles: ['tests/setup.ts'], // B-121: ohne Weihnachtsmütze, egal in welchem Monat
   },
 });
