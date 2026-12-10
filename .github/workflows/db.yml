@@ -6,9 +6,10 @@
 # - Push auf main: Migrationen in die Vorschau (Branch `vorschau`, für main und alle Abnahmen) und
 #   in die echte Datenbank (Branch `production`; Vorschlag zur Umstellung auf das Release im PR).
 # Migrationen nur ergänzen, nie bestehende ändern. Zugang:
-# - Vorschau: Variable NEON_VORSCHAU_PROJECT_ID, Secret NEON_VORSCHAU_DATABASE_URL
+# - Vorschau: Variable NEON_VORSCHAU_PROJECT_ID, Secrets NEON_VORSCHAU_DATABASE_URL und
+#   NEON_VORSCHAU_API_KEY (Neon-API für die PR-Branches, nur für das Projekt der Vorschau)
 # - Produktion: Variable NEON_PROJECT_ID, Secret NEON_DATABASE_URL
-# - Secret NEON_API_KEY (Neon-API für die PR-Branches)
+# Projektbezogene Schlüssel (Skill neon): NEON_API_KEY gilt nur für das Projekt der Produktion.
 name: DB
 
 on:
@@ -35,16 +36,21 @@ jobs:
       - name: Projekt der Vorschau eingerichtet?
         env:
           PROJEKT: ${{ vars.NEON_VORSCHAU_PROJECT_ID }}
+          SCHLUESSEL: ${{ secrets.NEON_VORSCHAU_API_KEY }}
         run: |
           if [ -z "$PROJEKT" ]; then
             echo "::error::Variable NEON_VORSCHAU_PROJECT_ID fehlt – kein PR-Branch (nie aus production)."
+            exit 1
+          fi
+          if [ -z "$SCHLUESSEL" ]; then
+            echo "::error::Secret NEON_VORSCHAU_API_KEY fehlt – kein PR-Branch."
             exit 1
           fi
       - id: branch
         uses: neondatabase/create-branch-action@v6
         with:
           project_id: ${{ vars.NEON_VORSCHAU_PROJECT_ID }}
-          api_key: ${{ secrets.NEON_API_KEY }}
+          api_key: ${{ secrets.NEON_VORSCHAU_API_KEY }}
           branch_name: pr-${{ github.event.pull_request.number }}
           # nie aus `production`: das kopierte echte Daten samt Anmeldesitzungen
           parent_branch: vorschau
@@ -60,7 +66,7 @@ jobs:
       - uses: neondatabase/delete-branch-action@v3
         with:
           project_id: ${{ vars.NEON_VORSCHAU_PROJECT_ID }}
-          api_key: ${{ secrets.NEON_API_KEY }}
+          api_key: ${{ secrets.NEON_VORSCHAU_API_KEY }}
           branch: pr-${{ github.event.pull_request.number }}
 
   vorschau:

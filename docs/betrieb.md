@@ -39,11 +39,16 @@ nie ausgeben, nie als Argument (Shell-Historie).
 | `SICHERUNG_ROLLE` | Name der Rolle für die Sicherung (steht bewusst nicht im öffentlichen Repo) |
 | `SICHERUNG_URL_PRODUKTION`, `SICHERUNG_URL_VORSCHAU` | Adresse der Sicherungsrolle je Stufe (`scripts/sicherung-rolle.mjs`) |
 | `WIEDERHERSTELLEN_URL` | nur während einer Wiederherstellung: leerer Ziel-Branch |
-| `NEON_API_KEY` | Neon-API (Branches anlegen) |
+| `NEON_API_KEY` | Neon-API, nur Projekt `mimi_mots` (Snapshot vor Migrationen der Produktion) |
+| `NEON_VORSCHAU_API_KEY` | Neon-API, nur Projekt `mimi_mots_vorschau` (Branches für Tests) |
 | `RESEND_API_KEY` | SMTP-Passwort für Neon Auth (Resend) |
 
+Alle Neon-Schlüssel sind projektbezogen (seit 10.12.2026), keiner gilt für alle Projekte. Ein neues
+Projekt legt deshalb nur Alex an.
+
 GitHub (`alexanderdelp/mimi_mots`): Variablen `NEON_PROJECT_ID`, `NEON_VORSCHAU_PROJECT_ID`; Secrets
-`NEON_API_KEY`, `NEON_DATABASE_URL` (Produktion), `NEON_VORSCHAU_DATABASE_URL`.
+`NEON_DATABASE_URL` (Produktion), `NEON_VORSCHAU_DATABASE_URL`, `NEON_VORSCHAU_API_KEY` (PR-Branches in
+der Vorschau). Das Secret `NEON_API_KEY` braucht `db.yml` nach B-133 nicht mehr.
 
 ## Migrationen (dbmate, `db/migrations/`)
 
