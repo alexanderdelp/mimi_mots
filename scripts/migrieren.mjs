@@ -19,6 +19,11 @@
  * ändern: Die Prüfsumme in schema_migrations meldet es. Bestehende Tabellen schema_migrations(name, applied_at)
  * aus kalender/pietklautdat werden um die Spalte checksum ergänzt.
  * Braucht @neondatabase/serverless (nur für den Aufruf, nicht für die Tests).
+ *
+ * Abweichungen in mimi_mots (Stand grundlagen 09aa901): Dateien in db/migrations/. Die Neon-Datenbanken
+ * führen das Protokoll von dbmate (schema_migrations.version, `npm run db:migrate`, Workflow db.yml); dort
+ * bricht migrate() ab, bevor es etwas anlegt oder ergänzt (abbrechenBeiDbmate). Gebraucht wird das Skript
+ * für Datenbanken ohne Protokoll (wiederherstellen.mjs, PGlite in den Tests) und als Bibliothek.
  */
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -67,16 +72,43 @@ export function plan(applied, files) {
   return { pending, changed };
 }
 
+/** Protokoll lesen, ohne etwas anzulegen (für --dry-run gegen Produktion): fehlt Tabelle oder Spalte, leer bzw. null. */
+async function readApplied(db) {
+  const [t] = await db.query("select to_regclass('schema_migrations') is not null as da");
+  if (!t?.da) return [];
+  const [c] = await db.query(
+    "select exists (select 1 from information_schema.columns where table_schema = current_schema() and table_name = 'schema_migrations' and column_name = 'checksum') as da",
+  );
+  return db.query(`select name, ${c?.da ? 'checksum' : 'null::text as checksum'} from schema_migrations order by name`);
+}
+
+/** mimi_mots: Protokoll von dbmate (Spalte version, keine Spalte name) – abbrechen, bevor etwas geschrieben wird. */
+async function abbrechenBeiDbmate(db) {
+  const rows = await db.query(
+    "select column_name::text as c from information_schema.columns where table_schema = current_schema() and table_name = 'schema_migrations'",
+  );
+  const cols = rows.map((r) => String(r.c));
+  if (cols.includes('version') && !cols.includes('name')) {
+    throw new Error(
+      'schema_migrations stammt von dbmate (Spalte version) – hier npm run db:migrate bzw. npm run db:status nutzen',
+    );
+  }
+}
+
 /**
- * Wendet ausstehende Migrationen an, jede in einer Transaktion.
+ * Wendet ausstehende Migrationen an, jede in einer Transaktion. Mit dryRun wird nur gelesen, auch die
+ * Protokolltabelle wird dann nicht angelegt oder ergänzt.
  * `db`: { query(text, params) → Zeilen, transaction([{ text, params }]) } – Neon: siehe main(), Tests: pgliteDb().
  */
 export async function migrate(db, files, { dryRun = false, log = console.log } = {}) {
-  await db.query(
-    'create table if not exists schema_migrations (name text primary key, applied_at timestamptz not null default now())',
-  );
-  await db.query('alter table schema_migrations add column if not exists checksum text');
-  const rows = await db.query('select name, checksum from schema_migrations order by name');
+  await abbrechenBeiDbmate(db);
+  if (!dryRun) {
+    await db.query(
+      'create table if not exists schema_migrations (name text primary key, applied_at timestamptz not null default now())',
+    );
+    await db.query('alter table schema_migrations add column if not exists checksum text');
+  }
+  const rows = await readApplied(db);
   const applied = new Map(rows.map((r) => [String(r.name), r.checksum == null ? null : String(r.checksum)]));
   const { pending, changed } = plan(applied, files);
   if (changed.length) {
