@@ -3,8 +3,9 @@
  * durch (`assets.run_worker_first: true` in wrangler.jsonc):
  *
  * - `http://` → dauerhaft auf `https://` umleiten (B-125: nur unter https gibt es Service Worker,
- *   also Offline); https-Antworten tragen HSTS, damit der Browser künftig gleich https nimmt.
- *   Lokal (`wrangler dev` auf localhost) bleibt http erlaubt.
+ *   also Offline). Lokal (`wrangler dev` auf localhost) bleibt http erlaubt. HSTS setzt die Zone
+ *   bytekaska.de (SSL/TLS → Edge Certificates) und ersetzt dabei jeden Header des Workers; die App
+ *   übernimmt die Zeit aus der Zone und setzt keinen eigenen Wert (B-134).
  * - `/eltern` (B-123) → Startseite, die App öffnet den Elternbereich.
  * - alles andere → statische Assets.
  *
@@ -26,7 +27,7 @@ import { replaceStaleEntry } from './alte-hauptdateien';
 import { neonDb } from './db';
 import { sichereDatenbank, type Ablage, type Bericht, type SicherungsDb } from './sicherung';
 // Nur Funktionen und der Handler werden hier exportiert, Werte stehen in werte.ts (siehe dort)
-import { HSTS, SICHERUNG_CRON } from './werte';
+import { SICHERUNG_CRON } from './werte';
 
 export interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> };
@@ -150,18 +151,11 @@ export function httpsRedirect(request: Request): Response | null {
   return new Response(null, { status, headers: { location: url.href } });
 }
 
-function withHsts(response: Response, url: URL): Response {
-  if (url.protocol !== 'https:') return response;
-  const out = new Response(response.body, response);
-  out.headers.set('strict-transport-security', HSTS);
-  return out;
-}
-
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const redirect = httpsRedirect(request);
     if (redirect) return redirect;
-    return withHsts(await route(request, env), new URL(request.url));
+    return route(request, env);
   },
   async scheduled(event: { cron: string }, env: Env): Promise<void> {
     await runScheduled(event.cron, env);
