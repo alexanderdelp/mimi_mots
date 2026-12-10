@@ -78,6 +78,17 @@ describe('migrate (PGlite)', () => {
     expect(result).toEqual({ pending: ['001_konto.sql'], applied: [] });
     expect(lines.join('\n')).toMatch(/ausstehend: 001_konto\.sql/);
     expect((await pg.query("select to_regclass('konto') as t")).rows).toEqual([{ t: null }]);
+    expect((await pg.query("select to_regclass('schema_migrations') as t")).rows).toEqual([{ t: null }]);
+  });
+
+  it('--dry-run ergänzt auch ein altes Protokoll nicht (keine Spalte checksum)', async () => {
+    const pg = new PGlite();
+    await pg.exec(`create table schema_migrations (name text primary key, applied_at timestamptz not null default now());
+      insert into schema_migrations (name) values ('001_konto.sql');`);
+    const result = await migrate(executor(pg), [m1, m2], { dryRun: true, log: quiet });
+    expect(result.pending).toEqual(['002_mail.sql']);
+    const cols = await pg.query("select column_name from information_schema.columns where table_name = 'schema_migrations' order by 1");
+    expect(cols.rows).toEqual([{ column_name: 'applied_at' }, { column_name: 'name' }]);
   });
 
   it('eine fehlerhafte Migration hinterlässt nichts', async () => {
