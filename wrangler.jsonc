@@ -19,12 +19,15 @@
     "command": "npm run build",
   },
   // Pflicht für `npx wrangler preview` (Vorschau-Deployments je Branch). B-122: `vars` werden für
-  // Vorschauen nicht vom obersten Block übernommen – hier dieselben Werte wie unten.
+  // Vorschauen nicht vom obersten Block übernommen. B-133 (Skill neon): Vorschauen nie an der
+  // Produktion – Branch `vorschau` im Neon-Projekt `mimimots` (nur Testdaten, docs/betrieb.md).
+  // Neon Auth der Vorschau kennt https://main.mimimots.bytekaska.de als Trusted Domain; alle
+  // Vorschauen melden sich mit diesem Origin an (docs/betrieb.md).
   "previews": {
     "vars": {
-      "NEON_AUTH_URL": "https://ep-plain-hat-b9e17b34.neonauth.c-7.eu-central-1.aws.neon.tech/neondb/auth",
-      "NEON_DATA_URL": "https://ep-plain-hat-b9e17b34.apirest.c-7.eu-central-1.aws.neon.tech/neondb/rest/v1",
-      "NEON_AUTH_ORIGIN": "https://mimimots.bytekaska.de",
+      "NEON_AUTH_URL": "https://ep-autumn-brook-bhgsg17w.neonauth.c-10.eu-central-1.aws.neon.tech/neondb/auth",
+      "NEON_DATA_URL": "https://ep-autumn-brook-bhgsg17w.apirest.c-10.eu-central-1.aws.neon.tech/neondb/rest/v1",
+      "NEON_AUTH_ORIGIN": "https://main.mimimots.bytekaska.de",
     },
   },
   // B-122: Worker vor den Assets für /api/* (Anmeldung und Datenbank, siehe worker/index.ts);
@@ -42,6 +45,13 @@
     "NEON_DATA_URL": "https://ep-plain-hat-b9e17b34.apirest.c-7.eu-central-1.aws.neon.tech/neondb/rest/v1",
     "NEON_AUTH_ORIGIN": "https://mimimots.bytekaska.de",
   },
+  // Skill neon: tägliche Sicherung der Datenbank nach R2 (worker/sicherung.ts), nur Produktion –
+  // deshalb oben und nicht im Block `previews` (Vorschauen sichern nie). Cron wie SICHERUNG_CRON in
+  // worker/index.ts. Secret (nicht hier, nur Produktion): SICHERUNG_DATABASE_URL – siehe docs/betrieb.md.
+  "triggers": { "crons": ["17 3 * * *"] },
+  "r2_buckets": [
+    { "binding": "SICHERUNG", "bucket_name": "mimimots-sicherung", "jurisdiction": "eu" },
+  ],
   // Eigene Domain; previews_enabled liefert jede Vorschau unter <branch>.mimimots.bytekaska.de aus.
   "routes": [
     { "pattern": "mimimots.bytekaska.de", "custom_domain": true, "previews_enabled": true },

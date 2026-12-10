@@ -1,11 +1,12 @@
 /**
  * B-122: öffentliche Adressen von Neon für den lokalen Proxy des Dev-Servers und der Vorschau.
- * Dieselben Werte stehen in wrangler.jsonc unter `vars` (ein Unit-Test prüft das).
+ * B-133: lokal wie die Vorschauen, nie die Produktion – dieselben Werte stehen in wrangler.jsonc
+ * unter `previews.vars` (ein Unit-Test prüft das).
  */
 export const NEON_AUTH_URL =
-  'https://ep-plain-hat-b9e17b34.neonauth.c-7.eu-central-1.aws.neon.tech/neondb/auth';
+  'https://ep-autumn-brook-bhgsg17w.neonauth.c-10.eu-central-1.aws.neon.tech/neondb/auth';
 export const NEON_DATA_URL =
-  'https://ep-plain-hat-b9e17b34.apirest.c-7.eu-central-1.aws.neon.tech/neondb/rest/v1';
+  'https://ep-autumn-brook-bhgsg17w.apirest.c-10.eu-central-1.aws.neon.tech/neondb/rest/v1';
 
 interface ProxyOptions {
   target: string;

@@ -1,9 +1,14 @@
 # B-122: Migrationen der Datenbank (Neon, db/migrations/*.sql, Werkzeug dbmate).
-# - PR mit Änderungen unter db/: eigener Neon-Branch `pr-<Nummer>` (Kopie der echten Datenbank),
-#   Migrationen dort einspielen – so fällt ein Fehler vor dem Merge auf. Nach dem Schließen weg.
-# - Push auf main: Migrationen in die echte Datenbank (Branch `production`).
-# Migrationen nur ergänzen, nie bestehende ändern. Zugang: Secret NEON_DATABASE_URL (Produktion),
-# Secret NEON_API_KEY und Variable NEON_PROJECT_ID (GitHub-Integration von Neon).
+# Skill neon (B-133): ein Neon-Projekt `mimimots` mit den Branches `production`, `vorschau`, `test`;
+# Vorschau und Test nie mit echten Daten (docs/betrieb.md).
+# - PR mit Änderungen unter db/: eigener Neon-Branch `pr-<Nummer>` als Kopie des Branches `vorschau`
+#   (nur Testdaten), Migrationen dort einspielen – so fällt ein Fehler vor dem Merge auf. Nach dem
+#   Schließen weg. Nie aus `production`: Gibt es im Projekt keinen Branch `vorschau` (vor dem Umzug
+#   nach `mimimots`), bricht der Job ab.
+# - Push auf main: Migrationen in `vorschau` und `test` (Adresse über die Neon-API) und in die echte
+#   Datenbank (Secret NEON_DATABASE_URL; Vorschlag zur Umstellung auf das Release im PR).
+# Migrationen nur ergänzen, nie bestehende ändern. Zugang: Variable NEON_PROJECT_ID, Secrets
+# NEON_API_KEY (projektbezogen, nur dieses Projekt) und NEON_DATABASE_URL (Produktion).
 name: DB
 
 on:
@@ -16,6 +21,9 @@ on:
 
 concurrency: db-${{ github.event.pull_request.number || 'main' }}
 
+env:
+  NEON_API: https://console.neon.tech/api/v2/projects/${{ vars.NEON_PROJECT_ID }}
+
 jobs:
   pr-branch:
     if: github.event_name == 'pull_request' && github.event.action != 'closed'
@@ -27,13 +35,24 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Branch vorschau vorhanden?
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+        run: |
+          id=$(curl -fsS -H "Authorization: Bearer $NEON_API_KEY" "$NEON_API/branches" \
+            | jq -r '.branches[] | select(.name == "vorschau") | .id')
+          if [ -z "$id" ]; then
+            echo "::error::Kein Branch vorschau im Neon-Projekt – kein PR-Branch (nie aus production)."
+            exit 1
+          fi
       - id: branch
         uses: neondatabase/create-branch-action@v6
         with:
           project_id: ${{ vars.NEON_PROJECT_ID }}
           api_key: ${{ secrets.NEON_API_KEY }}
           branch_name: pr-${{ github.event.pull_request.number }}
-          parent_branch: production
+          # nie aus `production`: das kopierte echte Daten samt Anmeldesitzungen
+          parent_branch: vorschau
       - name: Migrationen auf dem PR-Branch
         env:
           DATABASE_URL: ${{ steps.branch.outputs.db_url }}
@@ -48,6 +67,36 @@ jobs:
           project_id: ${{ vars.NEON_PROJECT_ID }}
           api_key: ${{ secrets.NEON_API_KEY }}
           branch: pr-${{ github.event.pull_request.number }}
+
+  vorschau-und-test:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Migrationen in vorschau und test
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+        run: |
+          auth="Authorization: Bearer $NEON_API_KEY"
+          branches=$(curl -fsS -H "$auth" "$NEON_API/branches")
+          for name in vorschau test; do
+            id=$(jq -r --arg n "$name" '.branches[] | select(.name == $n) | .id' <<< "$branches")
+            if [ -z "$id" ]; then
+              echo "::notice::Kein Branch $name im Neon-Projekt (vor dem Umzug) – übersprungen."
+              continue
+            fi
+            url=$(curl -fsS -H "$auth" \
+              "$NEON_API/connection_uri?branch_id=$id&database_name=neondb&role_name=neondb_owner&pooled=false" \
+              | jq -r .uri)
+            echo "::add-mask::$url"
+            echo "== $name"
+            DATABASE_URL="$url" npm run db:migrate
+          done
 
   production:
     if: github.event_name == 'push'
