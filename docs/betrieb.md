@@ -33,9 +33,10 @@ nie ausgeben, nie als Argument (Shell-Historie).
   Trusted Domain `https://main.mimimots.bytekaska.de` (der Worker meldet jede Vorschau mit dieser Adresse
   an, `NEON_AUTH_ORIGIN`), `localhost` erlaubt.
 - **Testkonten** stehen nur in `allowed_emails` von `vorschau` und `test` (`npm run db:allow -- --stufe
-  vorschau add <mail>`): `delivered@resend.dev` (Resend nimmt die Mail an und verwirft sie; den Code
-  liest man als Eigentümer in `neon_auth.verification`). Echte Adressen der Familie gehören nur in
-  Produktion.
+  vorschau add <mail>`): `delivered@resend.dev` (Resend nimmt die Mail an und stellt sie nicht zu).
+  Den Anmeldecode zeigt das Protokoll von Resend (`GET https://api.resend.com/emails`, dann
+  `/emails/<id>`, Schlüssel `RESEND_API_KEY`); in `neon_auth.verification` steht er nur als Hash.
+  Echte Adressen der Familie gehören nur in Produktion.
 
 ## Zugänge (`~/.config/mimi_mots/neon.env`, Modus 600)
 
