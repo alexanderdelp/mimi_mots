@@ -55,7 +55,7 @@ npm run db:migrate   # Migrationen einspielen (DATABASE_URL aus neon.env; sonst 
 npm run db:status    # Stand der Migrationen
 npm run db:allow -- --stufe produktion add <mail>   # Mail freigeben (auch remove, list; --stufe vorschau)
 node scripts/sicherung-rolle.mjs --stufe vorschau   # Rolle der Sicherung (Produktion nur mit Freigabe)
-npm run check:https  # nach dem Ausliefern: http → https, HSTS, kein workers.dev (B-125; -- <host> für Vorschauen)
+npm run check:https  # nach dem Ausliefern: http → https, HSTS (Zeit aus der Zone, B-134), kein workers.dev (B-125; -- <host> für Vorschauen)
 ```
 
 ## Projektstruktur (Ziel)

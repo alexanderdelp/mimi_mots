@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import * as hauptmodul from '../worker/index';
 import worker, { httpsRedirect, rewriteCookie, targetUrl, type Env } from '../worker/index';
-import { HSTS, SICHERUNG_CRON } from '../worker/werte';
+import { SICHERUNG_CRON } from '../worker/werte';
 import { NEON_AUTH_URL, NEON_DATA_URL } from '../tools/neon';
 
 const env: Env = {
@@ -176,7 +176,7 @@ describe('Skill neon: Vorschau ohne echte Daten, Sicherung nur in Produktion', (
 });
 
 describe('B-125 nur https', () => {
-  it('AT-125.1: http leitet dauerhaft auf https um – Pfad und Query bleiben', async () => {
+  it('AT-125.1/AT-134.2: http leitet dauerhaft auf https um – Pfad und Query bleiben', async () => {
     for (const host of [
       'mimimots.bytekaska.de',
       'main.mimimots.bytekaska.de',
@@ -201,8 +201,7 @@ describe('B-125 nur https', () => {
     expect(httpsRedirect(new Request('http://m.example/', { method: 'HEAD' }))!.status).toBe(301);
   });
 
-  it('AT-125.2: https-Antworten tragen HSTS (ein Jahr), Inhalt und Status bleiben', async () => {
-    expect(HSTS).toBe('max-age=31536000');
+  it('AT-134.1: kein eigenes HSTS (Zeit aus der Zone), Inhalt, Status und Header bleiben', async () => {
     vi.mocked(env.ASSETS.fetch).mockResolvedValueOnce(
       new Response('fehlt', { status: 404, headers: { 'content-type': 'text/plain' } }),
     );
@@ -210,12 +209,27 @@ describe('B-125 nur https', () => {
     expect(res.status).toBe(404);
     expect(await res.text()).toBe('fehlt');
     expect(res.headers.get('content-type')).toBe('text/plain');
-    expect(res.headers.get('strict-transport-security')).toBe(HSTS);
+    expect(res.headers.get('strict-transport-security')).toBeNull();
     const page = await worker.fetch(new Request('https://mimimots.bytekaska.de/eltern'), env);
-    expect(page.headers.get('strict-transport-security')).toBe(HSTS);
+    expect(page.status).toBe(200);
+    expect(page.headers.get('strict-transport-security')).toBeNull();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('{}')),
+    );
+    try {
+      const api = await worker.fetch(
+        new Request('https://mimimots.bytekaska.de/api/auth/get-session'),
+        env,
+      );
+      expect(api.status).toBe(200);
+      expect(api.headers.get('strict-transport-security')).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
-  it('AT-125.4: lokal (wrangler dev) bleibt http erlaubt, ohne HSTS', async () => {
+  it('AT-125.4/AT-134.2: lokal (wrangler dev) bleibt http erlaubt, ohne HSTS', async () => {
     for (const host of ['localhost:8787', '127.0.0.1:8787', '[::1]:8787']) {
       expect(httpsRedirect(new Request(`http://${host}/`)), host).toBeNull();
       const res = await worker.fetch(new Request(`http://${host}/`), env);
@@ -258,7 +272,7 @@ describe('B-130 alte Startseite aus dem Cache', () => {
     expect(await res.text()).toBe('neues skript');
     expect(res.headers.get('content-type')).toBe('text/javascript');
     expect(res.headers.get('cache-control')).toBe('no-store');
-    expect(res.headers.get('strict-transport-security')).toBe(HSTS);
+    expect(res.headers.get('strict-transport-security')).toBeNull();
   });
 
   it('AT-130.2: ebenso der alte Stil', async () => {
