@@ -48,6 +48,25 @@ describe('Rolle für die Sicherung', () => {
     await expect(pg.exec('delete from children')).rejects.toThrow(/permission/);
   });
 
+  it('als Nicht-Superuser wie neondb_owner bei Neon: anlegen und erneut aufrufen (neues Passwort)', async () => {
+    // Postgres 16+: NOSUPERUSER in ALTER ROLE dürfen nur Superuser angeben – auf einem Neon-Branch
+    // (Kinder erben die Rolle samt Passwort) scheiterte der zweite Aufruf daran
+    const pg = new PGlite();
+    await pg.exec(`
+      create role verwalter createrole createdb bypassrls;
+      grant create on schema public to verwalter;
+      set role verwalter;
+      create table children (id int primary key, owner text);
+      alter table children enable row level security;
+      insert into children values (1, 'a');`);
+    for (let i = 0; i < 2; i++) {
+      for (const text of anweisungen('sicherung_rolle', passwort(), 'verwalter'))
+        await pg.exec(text);
+    }
+    await pg.exec('reset role; set role sicherung_rolle');
+    expect((await pg.query('select count(*)::int as n from children')).rows).toEqual([{ n: 1 }]);
+  });
+
   it('Adresse: nur Rolle und Passwort ausgetauscht', () => {
     const url = rollenUrl(
       'postgresql://eigner:geheim@ep-x.c-7.eu-central-1.aws.neon.tech/neondb?sslmode=require',

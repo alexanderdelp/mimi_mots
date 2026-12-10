@@ -136,9 +136,8 @@ function wranglerConfig() {
 const endpoint = (url: string) => new URL(url).hostname.split('.')[0];
 
 describe('Skill neon: Vorschau ohne echte Daten, Sicherung nur in Produktion', () => {
-  // Bekannter Fehler „Vorschau an echten Daten“ (Skill neon): noch offen, bis die Vorschau eine eigene
-  // Datenbank hat (B-133, wartet auf Alex) – dann `it.fails` zu `it`
-  it.fails('Vorschauen und der lokale Proxy hängen nie an der Datenbank der Produktion', () => {
+  // Bekannter Fehler „Vorschau an echten Daten“ (Skill neon), behoben mit B-133
+  it('Vorschauen und der lokale Proxy hängen nie an der Datenbank der Produktion', () => {
     const { vars, previews } = wranglerConfig();
     for (const name of ['NEON_AUTH_URL', 'NEON_DATA_URL']) {
       expect(endpoint(previews.vars[name]!), name).not.toBe(endpoint(vars[name]!));

@@ -1,15 +1,14 @@
 # B-122: Migrationen der Datenbank (Neon, db/migrations/*.sql, Werkzeug dbmate).
-# Skill neon: Vorschau und Test nie mit echten Daten (docs/betrieb.md).
+# Skill neon (B-133): ein Neon-Projekt `mimimots` mit den Branches `production`, `vorschau`, `test`;
+# Vorschau und Test nie mit echten Daten (docs/betrieb.md).
 # - PR mit Änderungen unter db/: eigener Neon-Branch `pr-<Nummer>` als Kopie des Branches `vorschau`
-#   (nur Testdaten, Neon-Projekt der Vorschau), Migrationen dort einspielen – so fällt ein Fehler vor
-#   dem Merge auf. Nach dem Schließen weg.
-# - Push auf main: Migrationen in die Vorschau (Branch `vorschau`, für main und alle Abnahmen) und
-#   in die echte Datenbank (Branch `production`; Vorschlag zur Umstellung auf das Release im PR).
-# Migrationen nur ergänzen, nie bestehende ändern. Zugang:
-# - Vorschau: Variable NEON_VORSCHAU_PROJECT_ID, Secrets NEON_VORSCHAU_DATABASE_URL und
-#   NEON_VORSCHAU_API_KEY (Neon-API für die PR-Branches, nur für das Projekt der Vorschau)
-# - Produktion: Variable NEON_PROJECT_ID, Secret NEON_DATABASE_URL
-# Projektbezogene Schlüssel (Skill neon): NEON_API_KEY gilt nur für das Projekt der Produktion.
+#   (nur Testdaten), Migrationen dort einspielen – so fällt ein Fehler vor dem Merge auf. Nach dem
+#   Schließen weg. Nie aus `production`: Gibt es im Projekt keinen Branch `vorschau` (vor dem Umzug
+#   nach `mimimots`), bricht der Job ab.
+# - Push auf main: Migrationen in `vorschau` und `test` (Adresse über die Neon-API) und in die echte
+#   Datenbank (Secret NEON_DATABASE_URL; Vorschlag zur Umstellung auf das Release im PR).
+# Migrationen nur ergänzen, nie bestehende ändern. Zugang: Variable NEON_PROJECT_ID, Secrets
+# NEON_API_KEY (projektbezogen, nur dieses Projekt) und NEON_DATABASE_URL (Produktion).
 name: DB
 
 on:
@@ -22,6 +21,9 @@ on:
 
 concurrency: db-${{ github.event.pull_request.number || 'main' }}
 
+env:
+  NEON_API: https://console.neon.tech/api/v2/projects/${{ vars.NEON_PROJECT_ID }}
+
 jobs:
   pr-branch:
     if: github.event_name == 'pull_request' && github.event.action != 'closed'
@@ -33,24 +35,21 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Projekt der Vorschau eingerichtet?
+      - name: Branch vorschau vorhanden?
         env:
-          PROJEKT: ${{ vars.NEON_VORSCHAU_PROJECT_ID }}
-          SCHLUESSEL: ${{ secrets.NEON_VORSCHAU_API_KEY }}
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
         run: |
-          if [ -z "$PROJEKT" ]; then
-            echo "::error::Variable NEON_VORSCHAU_PROJECT_ID fehlt – kein PR-Branch (nie aus production)."
-            exit 1
-          fi
-          if [ -z "$SCHLUESSEL" ]; then
-            echo "::error::Secret NEON_VORSCHAU_API_KEY fehlt – kein PR-Branch."
+          id=$(curl -fsS -H "Authorization: Bearer $NEON_API_KEY" "$NEON_API/branches" \
+            | jq -r '.branches[] | select(.name == "vorschau") | .id')
+          if [ -z "$id" ]; then
+            echo "::error::Kein Branch vorschau im Neon-Projekt – kein PR-Branch (nie aus production)."
             exit 1
           fi
       - id: branch
         uses: neondatabase/create-branch-action@v6
         with:
-          project_id: ${{ vars.NEON_VORSCHAU_PROJECT_ID }}
-          api_key: ${{ secrets.NEON_VORSCHAU_API_KEY }}
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          api_key: ${{ secrets.NEON_API_KEY }}
           branch_name: pr-${{ github.event.pull_request.number }}
           # nie aus `production`: das kopierte echte Daten samt Anmeldesitzungen
           parent_branch: vorschau
@@ -65,11 +64,11 @@ jobs:
     steps:
       - uses: neondatabase/delete-branch-action@v3
         with:
-          project_id: ${{ vars.NEON_VORSCHAU_PROJECT_ID }}
-          api_key: ${{ secrets.NEON_VORSCHAU_API_KEY }}
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          api_key: ${{ secrets.NEON_API_KEY }}
           branch: pr-${{ github.event.pull_request.number }}
 
-  vorschau:
+  vorschau-und-test:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
@@ -79,15 +78,25 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Migrationen in die Vorschau
+      - name: Migrationen in vorschau und test
         env:
-          DATABASE_URL: ${{ secrets.NEON_VORSCHAU_DATABASE_URL }}
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
         run: |
-          if [ -z "$DATABASE_URL" ]; then
-            echo "::error::Secret NEON_VORSCHAU_DATABASE_URL fehlt – Migrationen nicht eingespielt."
-            exit 1
-          fi
-          npm run db:migrate
+          auth="Authorization: Bearer $NEON_API_KEY"
+          branches=$(curl -fsS -H "$auth" "$NEON_API/branches")
+          for name in vorschau test; do
+            id=$(jq -r --arg n "$name" '.branches[] | select(.name == $n) | .id' <<< "$branches")
+            if [ -z "$id" ]; then
+              echo "::notice::Kein Branch $name im Neon-Projekt (vor dem Umzug) – übersprungen."
+              continue
+            fi
+            url=$(curl -fsS -H "$auth" \
+              "$NEON_API/connection_uri?branch_id=$id&database_name=neondb&role_name=neondb_owner&pooled=false" \
+              | jq -r .uri)
+            echo "::add-mask::$url"
+            echo "== $name"
+            DATABASE_URL="$url" npm run db:migrate
+          done
 
   production:
     if: github.event_name == 'push'

@@ -5,57 +5,68 @@ nie ausgeben, nie als Argument (Shell-Historie).
 
 ## Stufen
 
-> **Stand 09.12.2026 (B-133, Entwurf):** Sicherung und Wiederherstellen sind fertig. Die Vorschau hängt
-> noch an Produktion – das eigene Neon-Projekt `mimi_mots_vorschau` wartet auf Alex' Entscheidung. Die
-> Tabelle zeigt das Ziel.
+> **Stand 10.12.2026 (B-133):** Ziel ist **ein** Neon-Projekt `mimimots` (Frankfurt, PG 18) mit den
+> Branches `production`, `vorschau` und `test` (Nutzerentscheidung 2026-12-10 „Umzug nach mimimots“).
+> Vorschau, Test und lokal laufen schon dort. Die Produktion liegt bis zum Umzug noch im alten Projekt
+> `mimi_mots`; der Umzugsplan steht im PR zu B-133 und wird nur mit Alex' Freigabe ausgeführt.
 
-| Git-Branch | Stufe | Neon | Adressen im Worker (`wrangler.jsonc`) | Secrets im Worker |
+| Git-Branch | Stufe | Neon (`mimimots`) | Adressen im Worker (`wrangler.jsonc`) | Secrets im Worker |
 | --- | --- | --- | --- | --- |
-| `release` | Produktion | Projekt `mimi_mots`, Branch `production` | `vars` | `SICHERUNG_DATABASE_URL` |
-| `main`, andere | Integration, Abnahme | Projekt `mimi_mots_vorschau`, Branch `vorschau` | `previews.vars` | keine |
-| lokal | Dev-Server, `wrangler dev` | Projekt `mimi_mots_vorschau`, Branch `vorschau` | `tools/neon.ts` (Vite-Proxy), `.dev.vars` | `.dev.vars` |
+| `release` | Produktion | Branch `production` (bis zum Umzug: altes Projekt `mimi_mots`) | `vars` | `SICHERUNG_DATABASE_URL` |
+| `main`, andere | Integration, Abnahme | Branch `vorschau` | `previews.vars` | keine |
+| lokal | Dev-Server, `wrangler dev` | Branch `vorschau` | `tools/neon.ts` (Vite-Proxy), `.dev.vars` | `.dev.vars` |
+| – | Tests gegen Neon | Branch `test` | – | – |
 
 - **Vorschau und lokal nie an Produktion:** Vorschauen sind öffentlich und laufen mit ungeprüftem Code.
   Ein Unit-Test (`tests/worker.test.ts`) prüft, dass `previews.vars` und der lokale Proxy auf einen
   anderen Neon-Endpunkt zeigen als `vars`.
-- **Eigenes Neon-Projekt für Vorschau und Test** (Abweichung vom Skill, der Branches eines Projekts
-  vorsieht): Neon legt im Projekt `mimi_mots` keine Branches ohne Daten an („project with a legacy web
-  access role do not support schema-only branches“ – die Rolle `anonymous` der Data API); ein normaler
-  Branch kopierte alle echten Daten samt Anmeldesitzungen. Nebenwirkung: Vorschau-Zugangsdaten öffnen
-  Produktion nie, und die Vorschau verbraucht keine Rechenzeit der Produktion.
-- **Neon Auth und Data API** hat jeder Branch für sich (eigene Adressen, eigene Konten). Auf der
-  Vorschau: Mails über Resend wie in Produktion, Trusted Domain `https://main.mimimots.bytekaska.de`
-  (der Worker meldet jede Vorschau mit dieser Adresse an, `NEON_AUTH_ORIGIN`), `localhost` erlaubt.
-- **Testkonten der Vorschau** stehen nur in deren `allowed_emails` (`npm run db:allow -- --stufe
-  vorschau add <mail>`). Echte Adressen der Familie gehören nur in Produktion.
+- **Branches ohne echte Daten:** Neon legt keine schema-only-Branches an, sobald die Data API an ist
+  („project with a legacy web access role do not support schema-only branches; role:"anonymous"“ –
+  die Data API legt die Rolle `anonymous` an; im alten Projekt wie im neuen geprüft, 10.12.). Deshalb
+  sind `vorschau` und `test` Kinder von `production`, angelegt, solange `production` leer war. Neue
+  Branches für Tests entstehen nur aus `vorschau` (PR-Branches in `db.yml`), **nie aus `production`**.
+- **Kinder erben Rollen samt Passwort:** Auf `vorschau` und `test` haben `neondb_owner` und die Rolle der
+  Sicherung eigene Passwörter (`reset_password` bzw. `scripts/sicherung-rolle.mjs`), damit Zugangsdaten
+  der Vorschau nie die Produktion öffnen. Beim Umzug bekommt die Produktion ebenfalls neue Passwörter.
+- **Neon Auth und Data API** hat jeder Branch für sich (eigene Adressen, eigene Konten). Auf `vorschau`
+  und `test`: Mails über Resend wie in Produktion (Absender „Mimi & Mots (Vorschau)“ bzw. „(Test)“),
+  Trusted Domain `https://main.mimimots.bytekaska.de` (der Worker meldet jede Vorschau mit dieser Adresse
+  an, `NEON_AUTH_ORIGIN`), `localhost` erlaubt.
+- **Testkonten** stehen nur in `allowed_emails` von `vorschau` und `test` (`npm run db:allow -- --stufe
+  vorschau add <mail>`): `delivered@resend.dev` (Resend nimmt die Mail an und verwirft sie; den Code
+  liest man als Eigentümer in `neon_auth.verification`). Echte Adressen der Familie gehören nur in
+  Produktion.
 
 ## Zugänge (`~/.config/mimi_mots/neon.env`, Modus 600)
 
 | Schlüssel | Inhalt |
 | --- | --- |
 | `DATABASE_URL_PRODUCTION` | Produktion, Eigentümer der Tabellen (Migrationen von Hand nur mit Freigabe) |
-| `DATABASE_URL_PREVIEW` | Vorschau, Eigentümer |
-| `DATABASE_URL` | alter Name für Produktion (`npm run db:allow` ohne `--stufe`); auslaufend |
+| `DATABASE_URL` | alter Name für Produktion (bis zum Umzug: altes Projekt); auslaufend |
+| `DATABASE_URL_PREVIEW` | Branch `vorschau`, Eigentümer |
+| `NEON_TEST_URL` | Branch `test`, Eigentümer |
 | `SICHERUNG_ROLLE` | Name der Rolle für die Sicherung (steht bewusst nicht im öffentlichen Repo) |
-| `SICHERUNG_URL_PRODUKTION`, `SICHERUNG_URL_VORSCHAU` | Adresse der Sicherungsrolle je Stufe (`scripts/sicherung-rolle.mjs`) |
-| `WIEDERHERSTELLEN_URL` | nur während einer Wiederherstellung: leerer Ziel-Branch |
-| `NEON_API_KEY` | Neon-API, nur Projekt `mimi_mots` (Snapshot vor Migrationen der Produktion) |
-| `NEON_VORSCHAU_API_KEY` | Neon-API, nur Projekt `mimi_mots_vorschau` (Branches für Tests) |
+| `SICHERUNG_URL_PRODUKTION`, `SICHERUNG_URL_VORSCHAU`, `SICHERUNG_URL_TEST` | Adresse der Sicherungsrolle je Stufe (`scripts/sicherung-rolle.mjs`) |
+| `WIEDERHERSTELLEN_URL` | nur während einer Wiederherstellung: leere Ziel-Datenbank |
+| `NEON_API_KEY` | Neon-API, projektbezogen (bis zum Umzug: altes Projekt) |
+| `NEON_API_KEY_NEU` | Neon-API, nur Projekt `mimimots`; wird beim Umzug zu `NEON_API_KEY` |
 | `RESEND_API_KEY` | SMTP-Passwort für Neon Auth (Resend) |
 
 Alle Neon-Schlüssel sind projektbezogen (seit 10.12.2026), keiner gilt für alle Projekte. Ein neues
 Projekt legt deshalb nur Alex an.
 
-GitHub (`alexanderdelp/mimi_mots`): Variablen `NEON_PROJECT_ID`, `NEON_VORSCHAU_PROJECT_ID`; Secrets
-`NEON_DATABASE_URL` (Produktion), `NEON_VORSCHAU_DATABASE_URL`, `NEON_VORSCHAU_API_KEY` (PR-Branches in
-der Vorschau). Das Secret `NEON_API_KEY` braucht `db.yml` nach B-133 nicht mehr.
+GitHub (`alexanderdelp/mimi_mots`): Variable `NEON_PROJECT_ID`; Secrets `NEON_API_KEY` (Neon-API für
+PR-Branches und die Migrationen in `vorschau`/`test`) und `NEON_DATABASE_URL` (Produktion). Bis zum
+Umzug zeigen sie auf das alte Projekt; dort gibt es keinen Branch `vorschau`, `db.yml` legt deshalb
+keine PR-Branches an.
 
 ## Migrationen (dbmate, `db/migrations/`)
 
 - PR mit Änderungen unter `db/`: `db.yml` legt `pr-<Nr>` als Kopie von `vorschau` an (Testdaten) und
-  spielt die Migrationen dort ein; nach dem Schließen weg.
-- Push auf `main`: Migrationen in `vorschau`, dann (bisher) in `production`. Vorschlag „Produktion erst
-  mit dem Release, nach einem Sicherungs-Branch“ steht im PR zur Entscheidung.
+  spielt die Migrationen dort ein; nach dem Schließen weg. Ohne Branch `vorschau` bricht der Job ab.
+- Push auf `main`: Migrationen in `vorschau` und `test` (Adresse über die Neon-API), dann (bisher) in
+  `production`. Vorschlag „Produktion erst mit dem Release, nach einem Sicherungs-Branch“ steht im PR
+  zur Entscheidung.
 - Von Hand nur mit Stufe: `DATABASE_URL=… npm run db:migrate` mit der Adresse aus `neon.env`.
 
 ## Tägliche Sicherung nach R2

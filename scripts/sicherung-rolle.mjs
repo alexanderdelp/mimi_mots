@@ -50,7 +50,8 @@ export function anweisungen(rolle, kennwort, eigentuemer) {
   return [
     `do $do$ begin
        if exists (select from pg_roles where rolname = '${rolle}') then
-         alter role ${rolle} with login nosuperuser nocreatedb nocreaterole bypassrls password '${kennwort}';
+         -- ohne NOSUPERUSER: das dürfen in ALTER ROLE nur Superuser angeben (Postgres 16+)
+         alter role ${rolle} with login nocreatedb nocreaterole bypassrls password '${kennwort}';
        else
          create role ${rolle} with login nosuperuser nocreatedb nocreaterole bypassrls password '${kennwort}';
        end if;
