@@ -5,14 +5,15 @@ nie ausgeben, nie als Argument (Shell-Historie).
 
 ## Stufen
 
-> **Stand 10.12.2026 (B-133):** Ziel ist **ein** Neon-Projekt `mimimots` (Frankfurt, PG 18) mit den
-> Branches `production`, `vorschau` und `test` (Nutzerentscheidung 2026-12-10 „Umzug nach mimimots“).
-> Vorschau, Test und lokal laufen schon dort. Die Produktion liegt bis zum Umzug noch im alten Projekt
-> `mimi_mots`; der Umzugsplan steht im PR zu B-133 und wird nur mit Alex' Freigabe ausgeführt.
+> **Stand 10.12.2026 (B-133):** **Ein** Neon-Projekt `mimimots` (Frankfurt, PG 18) mit den Branches
+> `production`, `vorschau` und `test` (Nutzerentscheidung 2026-12-10 „Umzug nach mimimots“). Die
+> Produktion ist am 10.12.2026 aus dem alten Projekt `mimi_mots` umgezogen (Ablauf unten unter „Umzug in
+> ein neues Projekt“). Das alte Projekt bleibt bis zum 10.01.2027 unverändert stehen, mit dem Snapshot
+> `vor-umzug-20261210`; danach löscht Alex es und widerruft seinen Schlüssel.
 
 | Git-Branch | Stufe | Neon (`mimimots`) | Adressen im Worker (`wrangler.jsonc`) | Secrets im Worker |
 | --- | --- | --- | --- | --- |
-| `release` | Produktion | Branch `production` (bis zum Umzug: altes Projekt `mimi_mots`) | `vars` | `SICHERUNG_DATABASE_URL` |
+| `release` | Produktion | Branch `production` | `vars` | `SICHERUNG_DATABASE_URL` |
 | `main`, andere | Integration, Abnahme | Branch `vorschau` | `previews.vars` | keine |
 | lokal | Dev-Server, `wrangler dev` | Branch `vorschau` | `tools/neon.ts` (Vite-Proxy), `.dev.vars` | `.dev.vars` |
 | – | Tests gegen Neon | Branch `test` | – | – |
@@ -27,11 +28,17 @@ nie ausgeben, nie als Argument (Shell-Historie).
   Branches für Tests entstehen nur aus `vorschau` (PR-Branches in `db.yml`), **nie aus `production`**.
 - **Kinder erben Rollen samt Passwort:** Auf `vorschau` und `test` haben `neondb_owner` und die Rolle der
   Sicherung eigene Passwörter (`reset_password` bzw. `scripts/sicherung-rolle.mjs`), damit Zugangsdaten
-  der Vorschau nie die Produktion öffnen. Beim Umzug bekommt die Produktion ebenfalls neue Passwörter.
+  der Vorschau nie die Produktion öffnen. Die Produktion bekam beim Umzug ebenfalls neue Passwörter.
 - **Neon Auth und Data API** hat jeder Branch für sich (eigene Adressen, eigene Konten). Auf `vorschau`
   und `test`: Mails über Resend wie in Produktion (Absender „Mimi & Mots (Vorschau)“ bzw. „(Test)“),
   Trusted Domain `https://main.mimimots.bytekaska.de` (der Worker meldet jede Vorschau mit dieser Adresse
-  an, `NEON_AUTH_ORIGIN`), `localhost` erlaubt.
+  an, `NEON_AUTH_ORIGIN`), `localhost` erlaubt. In `production`: Absender „Mimi & Mots“, Trusted Domain
+  `https://mimimots.bytekaska.de`, `localhost` aus.
+- **Erster Aufruf auf einer frischen Verbindung:** Öffnet die Data API eine neue Verbindung zur Datenbank
+  (nach dem Ruhezustand des Computes, nach Änderungen an der Data API), läuft der erste Aufruf als
+  `authenticated`, aber ohne die Angaben aus dem JWT: `auth.user_id()` ist leer, `app_allowed()` falsch,
+  die App meldet „Diese Mail-Adresse ist nicht freigeschaltet.“ Der nächste Aufruf auf derselben
+  Verbindung ist richtig (geprüft 10.12.2026 auf `vorschau` und `test`). Die RLS bleibt dabei zu.
 - **Testkonten** stehen nur in `allowed_emails` von `vorschau` und `test` (`npm run db:allow -- --stufe
   vorschau add <mail>`): `delivered@resend.dev` (Resend nimmt die Mail an und stellt sie nicht zu).
   Den Anmeldecode zeigt das Protokoll von Resend (`GET https://api.resend.com/emails`, dann
@@ -43,23 +50,22 @@ nie ausgeben, nie als Argument (Shell-Historie).
 | Schlüssel | Inhalt |
 | --- | --- |
 | `DATABASE_URL_PRODUCTION` | Produktion, Eigentümer der Tabellen (Migrationen von Hand nur mit Freigabe) |
-| `DATABASE_URL` | alter Name für Produktion (bis zum Umzug: altes Projekt); auslaufend |
+| `DATABASE_URL` | alter Name für Produktion; auslaufend |
 | `DATABASE_URL_PREVIEW` | Branch `vorschau`, Eigentümer |
 | `NEON_TEST_URL` | Branch `test`, Eigentümer |
 | `SICHERUNG_ROLLE` | Name der Rolle für die Sicherung (steht bewusst nicht im öffentlichen Repo) |
 | `SICHERUNG_URL_PRODUKTION`, `SICHERUNG_URL_VORSCHAU`, `SICHERUNG_URL_TEST` | Adresse der Sicherungsrolle je Stufe (`scripts/sicherung-rolle.mjs`) |
 | `WIEDERHERSTELLEN_URL` | nur während einer Wiederherstellung: leere Ziel-Datenbank |
-| `NEON_API_KEY` | Neon-API, projektbezogen (bis zum Umzug: altes Projekt) |
-| `NEON_API_KEY_NEU` | Neon-API, nur Projekt `mimimots`; wird beim Umzug zu `NEON_API_KEY` |
+| `NEON_API_KEY` | Neon-API, nur Projekt `mimimots` |
+| `ALT_DATABASE_URL`, `ALT_NEON_API_KEY` | altes Projekt `mimi_mots`, nur für den Rückweg; bis 10.01.2027 |
 | `RESEND_API_KEY` | SMTP-Passwort für Neon Auth (Resend) |
 
 Alle Neon-Schlüssel sind projektbezogen (seit 10.12.2026), keiner gilt für alle Projekte. Ein neues
 Projekt legt deshalb nur Alex an.
 
 GitHub (`alexanderdelp/mimi_mots`): Variable `NEON_PROJECT_ID`; Secrets `NEON_API_KEY` (Neon-API für
-PR-Branches und die Migrationen in `vorschau`/`test`) und `NEON_DATABASE_URL` (Produktion). Bis zum
-Umzug zeigen sie auf das alte Projekt; dort gibt es keinen Branch `vorschau`, `db.yml` legt deshalb
-keine PR-Branches an.
+PR-Branches und die Migrationen in `vorschau`/`test`) und `NEON_DATABASE_URL` (Produktion), alle für
+das Projekt `mimimots` (seit dem Umzug am 10.12.2026).
 
 ## Migrationen (dbmate, `db/migrations/`)
 
@@ -113,7 +119,7 @@ npx wrangler r2 object get mimimots-sicherung/neon/letzte.json --jurisdiction eu
 ## Wiederherstellen (nie direkt in Produktion)
 
 Ziel ist eine **neue, leere Datenbank** – kein neuer Branch (der kopierte die Daten). Für echte Daten im
-Branch `production` des Projekts `mimi_mots` (dort passen die Konto-ids in `owner`), zum Üben mit
+Branch `production` des Projekts `mimimots` (dort passen die Konto-ids in `owner`), zum Üben mit
 Testdaten im Branch `vorschau`.
 
 1. Datenbank anlegen (Neon-Konsole oder API: Branch → Databases, Eigentümer `neondb_owner`), z. B.
@@ -133,6 +139,28 @@ Hinweis Abgleich: Beim Einspielen setzt der Trigger `synced_at` auf die Zeit des
 holen übernommene Zeilen deshalb neu ab, gleichen aber nach `changed_at` ab – ein Gerät mit neuerem
 (falschem) Stand behält ihn. Wer ein Gerät zurücksetzen will, muss `changed_at` der übernommenen Zeilen
 auf jetzt setzen.
+
+## Umzug in ein neues Projekt (B-133, 10.12.2026)
+
+So ist die Produktion von `mimi_mots` nach `mimimots` umgezogen; geübt vorher auf `test`. Die Geräte sind
+die Hauptquelle; die Daten der Datenbank kommen für Kinder dazu, die auf keinem Gerät mehr liegen.
+
+1. Neon Auth und Data API im neuen `production` einrichten (Resend, Trusted Domain, `localhost` aus).
+2. Wartungsfenster: Snapshot im alten Projekt (`POST …/branches/<production>/snapshot?name=…`, geht nur
+   bei Root-Branches), Zeilen je Tabelle notieren.
+3. Stand exportieren: `sichereDatenbank()` als Eigentümer, Datei nur im Scratch-Ordner.
+4. Konten vorab anlegen: je freigegebener Mail mit Konto `POST …/branches/<production>/auth/users`
+   (`email`, `name`). Ergibt die Zuordnung alte id → Mail → neue id. Das Konto ist bis zur ersten
+   Anmeldung unbestätigt; die Anmeldung mit dem Code bestätigt es und behält die id.
+5. `WIEDERHERSTELLEN_URL=… node scripts/wiederherstellen.mjs <datei>` ins neue `production` (Schema
+   schon da, Tabellen leer), dann in einer Anweisung `children.owner` von alt auf neu umschlüsseln.
+   Vergleichen: Zeilen je Tabelle, je Mail Kinder und Lernstände, Prüfsummen ohne `owner` und
+   `synced_at`, kein Kind ohne Konto.
+6. Passwörter erneuern (`reset_password`, `scripts/sicherung-rolle.mjs --stufe produktion --gesichert`),
+   Secrets und `vars` umstellen, Release.
+7. Neuanmeldung: Die alte Sitzung gilt nicht mehr (`/api/auth/token` → 401), die App meldet sich ab und
+   behält die Daten. Nach der Anmeldung schickt der erste Abgleich alles vom Gerät; kommt „nicht
+   freigeschaltet“ (frische Verbindung, siehe oben), einmal „Jetzt abgleichen“.
 
 ## Notbremse
 

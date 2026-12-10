@@ -3,8 +3,8 @@
 # Vorschau und Test nie mit echten Daten (docs/betrieb.md).
 # - PR mit Änderungen unter db/: eigener Neon-Branch `pr-<Nummer>` als Kopie des Branches `vorschau`
 #   (nur Testdaten), Migrationen dort einspielen – so fällt ein Fehler vor dem Merge auf. Nach dem
-#   Schließen weg. Nie aus `production`: Gibt es im Projekt keinen Branch `vorschau` (vor dem Umzug
-#   nach `mimimots`), bricht der Job ab.
+#   Schließen weg. Nie aus `production`: Gibt es im Projekt keinen Branch `vorschau`, bricht der Job
+#   ab.
 # - Push auf main: Migrationen in `vorschau` und `test` (Adresse über die Neon-API) und in die echte
 #   Datenbank (Secret NEON_DATABASE_URL; Vorschlag zur Umstellung auf das Release im PR).
 # Migrationen nur ergänzen, nie bestehende ändern. Zugang: Variable NEON_PROJECT_ID, Secrets
@@ -87,7 +87,7 @@ jobs:
           for name in vorschau test; do
             id=$(jq -r --arg n "$name" '.branches[] | select(.name == $n) | .id' <<< "$branches")
             if [ -z "$id" ]; then
-              echo "::notice::Kein Branch $name im Neon-Projekt (vor dem Umzug) – übersprungen."
+              echo "::notice::Kein Branch $name im Neon-Projekt – übersprungen."
               continue
             fi
             url=$(curl -fsS -H "$auth" \
