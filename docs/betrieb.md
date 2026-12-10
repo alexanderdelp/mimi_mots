@@ -5,11 +5,11 @@ nie ausgeben, nie als Argument (Shell-Historie).
 
 ## Stufen
 
-> **Stand 11.12.2026 (B-133):** **Ein** Neon-Projekt `mimimots` (Frankfurt, PG 18) mit den Branches
+> **Stand 10.12.2026 (B-133):** **Ein** Neon-Projekt `mimimots` (Frankfurt, PG 18) mit den Branches
 > `production`, `vorschau` und `test` (Nutzerentscheidung 2026-12-10 „Umzug nach mimimots“). Die
-> Produktion ist am 11.12.2026 aus dem alten Projekt `mimi_mots` umgezogen (Ablauf unten unter „Umzug in
+> Produktion ist am 10.12.2026 aus dem alten Projekt `mimi_mots` umgezogen (Ablauf unten unter „Umzug in
 > ein neues Projekt“). Das alte Projekt bleibt bis zum 10.01.2027 unverändert stehen, mit dem Snapshot
-> `vor-umzug-20261211`; danach löscht Alex es und widerruft seinen Schlüssel.
+> `vor-umzug-20261210`; danach löscht Alex es und widerruft seinen Schlüssel.
 
 | Git-Branch | Stufe | Neon (`mimimots`) | Adressen im Worker (`wrangler.jsonc`) | Secrets im Worker |
 | --- | --- | --- | --- | --- |
@@ -65,7 +65,7 @@ Projekt legt deshalb nur Alex an.
 
 GitHub (`alexanderdelp/mimi_mots`): Variable `NEON_PROJECT_ID`; Secrets `NEON_API_KEY` (Neon-API für
 PR-Branches und die Migrationen in `vorschau`/`test`) und `NEON_DATABASE_URL` (Produktion), alle für
-das Projekt `mimimots` (seit dem Umzug am 11.12.2026).
+das Projekt `mimimots` (seit dem Umzug am 10.12.2026).
 
 ## Migrationen (dbmate, `db/migrations/`)
 
@@ -140,7 +140,7 @@ holen übernommene Zeilen deshalb neu ab, gleichen aber nach `changed_at` ab –
 (falschem) Stand behält ihn. Wer ein Gerät zurücksetzen will, muss `changed_at` der übernommenen Zeilen
 auf jetzt setzen.
 
-## Umzug in ein neues Projekt (B-133, 11.12.2026)
+## Umzug in ein neues Projekt (B-133, 10.12.2026)
 
 So ist die Produktion von `mimi_mots` nach `mimimots` umgezogen; geübt vorher auf `test`. Die Geräte sind
 die Hauptquelle; die Daten der Datenbank kommen für Kinder dazu, die auf keinem Gerät mehr liegen.

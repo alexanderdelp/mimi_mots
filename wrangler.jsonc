@@ -40,7 +40,7 @@
     "run_worker_first": true,
   },
   // Öffentliche Adressen von Neon (stehen ohnehin im ausgelieferten Verkehr); keine Geheimnisse.
-  // B-133: Branch `production` im Neon-Projekt `mimimots` (Umzug aus `mimi_mots` am 11.12.2026).
+  // B-133: Branch `production` im Neon-Projekt `mimimots` (Umzug aus `mimi_mots` am 10.12.2026).
   "vars": {
     "NEON_AUTH_URL": "https://ep-tiny-lab-bhbcokna.neonauth.c-10.eu-central-1.aws.neon.tech/neondb/auth",
     "NEON_DATA_URL": "https://ep-tiny-lab-bhbcokna.apirest.c-10.eu-central-1.aws.neon.tech/neondb/rest/v1",
