@@ -17,9 +17,16 @@
  * nur von der eigenen Adresse zu (Schutz vor fremden Seiten) und meldet sie bei Neon dann mit
  * der Produktionsadresse – so funktionieren auch die Vorschauen `<branch>.mimimots.bytekaska.de`,
  * ohne dass jede einzeln eingetragen werden muss.
+ *
+ * Skill neon: Der Cron `SICHERUNG_CRON` sichert die Datenbank täglich nach R2 (`sicherung.ts`). Nur in
+ * Produktion: Bindung, Cron und Secret stehen in wrangler.jsonc oben, nicht im Block `previews`.
  */
 import { isParentPath } from '../src/desk';
 import { replaceStaleEntry } from './alte-hauptdateien';
+import { neonDb } from './db';
+import { sichereDatenbank, type Ablage, type Bericht, type SicherungsDb } from './sicherung';
+// Nur Funktionen und der Handler werden hier exportiert, Werte stehen in werte.ts (siehe dort)
+import { HSTS, SICHERUNG_CRON } from './werte';
 
 export interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> };
@@ -29,6 +36,36 @@ export interface Env {
   NEON_DATA_URL: string;
   /** Bei Neon Auth eingetragene Adresse, z. B. https://mimimots.bytekaska.de */
   NEON_AUTH_ORIGIN: string;
+  /** R2-Bucket für die tägliche Sicherung (nur Produktion) */
+  SICHERUNG?: Ablage;
+  /** Secret: Rolle, die trotz RLS alle Zeilen liest (nur Produktion, docs/betrieb.md) */
+  SICHERUNG_DATABASE_URL?: string;
+}
+
+/**
+ * Cron: Datenbank nach R2 sichern. Fehlt Bucket oder Adresse (Vorschau, lokal ohne .dev.vars),
+ * passiert nichts außer einer Warnung. Ein Fehler beim Sichern wird geworfen – der Lauf steht dann im
+ * Dashboard als fehlgeschlagen, statt still zu fehlen.
+ */
+export async function runScheduled(
+  cron: string,
+  env: Env,
+  connect: (url: string) => SicherungsDb = neonDb,
+): Promise<Bericht | null> {
+  if (cron !== SICHERUNG_CRON) return null;
+  if (!env.SICHERUNG || !env.SICHERUNG_DATABASE_URL) {
+    console.warn('sicherung: nicht eingerichtet (SICHERUNG oder SICHERUNG_DATABASE_URL fehlt)');
+    return null;
+  }
+  try {
+    const bericht = await sichereDatenbank(connect(env.SICHERUNG_DATABASE_URL), env.SICHERUNG);
+    const zeilen = bericht.tabellen.map((t) => `${t.name} ${t.zeilen}`).join(', ');
+    console.log(`sicherung: ${bericht.datei} (${bericht.bytes} Bytes; ${zeilen})`);
+    return bericht;
+  } catch (error) {
+    console.error('sicherung fehlgeschlagen', error); // ohne Adresse
+    throw error;
+  }
 }
 
 const AUTH_PREFIX = '/api/auth';
@@ -103,9 +140,6 @@ export async function proxy(
 /** Hosts der lokalen Entwicklung: dort kein https. */
 const LOCAL = new Set(['localhost', '127.0.0.1', '[::1]']);
 
-/** B-125: HSTS für ein Jahr – ohne `includeSubDomains`, jede Adresse (Vorschauen) für sich. */
-export const HSTS = 'max-age=31536000';
-
 /** B-125: http → https mit demselben Pfad und derselben Query; GET/HEAD 301, sonst 308 (behält
  *  Methode und Inhalt). `null`, wenn schon https oder lokal. */
 export function httpsRedirect(request: Request): Response | null {
@@ -128,6 +162,9 @@ export default {
     const redirect = httpsRedirect(request);
     if (redirect) return redirect;
     return withHsts(await route(request, env), new URL(request.url));
+  },
+  async scheduled(event: { cron: string }, env: Env): Promise<void> {
+    await runScheduled(event.cron, env);
   },
 };
 

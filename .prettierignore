@@ -9,3 +9,16 @@ package-lock.json
 .models
 tools/stimmwahl
 tools/vergleich
+
+# Vorlagen aus dem Skill neon: unverändert übernommen (Vergleich mit dem Skill per diff)
+worker/db.ts
+worker/sicherung.ts
+worker/sicherung.test.ts
+scripts/migrieren.mjs
+scripts/migrieren.d.mts
+scripts/migrieren.test.ts
+scripts/wiederherstellen.mjs
+scripts/wiederherstellen.d.mts
+tests/support/pglite-hilfe.ts
+tests/support/test-wache.ts
+tests/support/test-wache.test.ts
