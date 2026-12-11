@@ -72,6 +72,22 @@ describe('onLongPress', () => {
     expect(event.defaultPrevented).toBe(true);
   });
 
+  // AT-135.3: iOS soll keine eigene Geste für langes Drücken beginnen, sonst verschluckt sie den
+  // nächsten Tipp (erste Karte im Elternbereich).
+  it('fängt touchstart ab und gibt es nach dem Aufräumen frei', () => {
+    const touch = () => new Event('touchstart', { bubbles: true, cancelable: true });
+    const first = touch();
+    el.dispatchEvent(first);
+    expect(first.defaultPrevented).toBe(true);
+    fire(el, 'pointerdown');
+    vi.advanceTimersByTime(600);
+    expect(callback).toHaveBeenCalledTimes(1); // Halten wirkt weiter über die Pointer-Events
+    stop();
+    const after = touch();
+    el.dispatchEvent(after);
+    expect(after.defaultPrevented).toBe(false);
+  });
+
   it('Aufräumfunktion stoppt laufendes Halten und entfernt die Listener', () => {
     fire(el, 'pointerdown');
     stop();
