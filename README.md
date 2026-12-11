@@ -45,7 +45,7 @@ Im Branch-Namen wird `/` zu `-` (`feat/b-12-timer` → `feat-b-12-timer.mimimots
 
 - **Release:** `release` nie direkt pushen; nur per PR `main` → `release` nach Freigabe (CI-Job `release-source`, lokaler Hook: `git config core.hooksPath scripts/git-hooks`).
 - **CI** (`.github/workflows/ci.yml`): Lint → Unit-Tests → Build bei jedem PR und Push auf `main`/`release`. Die E2E-Tests laufen lokal (`npm run test:e2e`).
-- **GitHub Pages** (bis 0.6.0 unter `https://alexanderdelp.github.io/mimi_mots/`) bleibt mit dem alten Stand stehen und wird nicht mehr gebaut (Workflow entfernt).
+- **GitHub Pages** (bis 0.6.0 unter `https://alexanderdelp.github.io/mimi_mots/`) ist seit 11.12.2026 abgeschaltet, die Umgebung `github-pages` gelöscht.
 
 ### Auf dem iPad installieren („Zum Home-Bildschirm“)
 
