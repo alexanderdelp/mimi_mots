@@ -8,8 +8,10 @@ nie ausgeben, nie als Argument (Shell-Historie).
 > **Stand 10.12.2026 (B-133):** **Ein** Neon-Projekt `mimimots` (Frankfurt, PG 18) mit den Branches
 > `production`, `vorschau` und `test` (Nutzerentscheidung 2026-12-10 „Umzug nach mimimots“). Die
 > Produktion ist am 10.12.2026 aus dem alten Projekt `mimi_mots` umgezogen (Ablauf unten unter „Umzug in
-> ein neues Projekt“). Das alte Projekt bleibt bis zum 10.01.2027 unverändert stehen, mit dem Snapshot
-> `vor-umzug-20261210`; danach löscht Alex es und widerruft seinen Schlüssel.
+> ein neues Projekt“). Am 11.12. waren beide iPads neu angemeldet und abgeglichen, die erste Sicherung
+> lief. Danach wurde das alte Projekt zurückgebaut (Nutzerentscheidung 11.12.2026: „Ja, löschen“): Alex
+> löscht es samt Snapshot `vor-umzug-20261210` in der Neon-Konsole und widerruft seinen Schlüssel. Ein
+> projektbezogener Schlüssel darf sein eigenes Projekt nicht löschen; die API antwortet dann mit 404.
 
 | Git-Branch | Stufe | Neon (`mimimots`) | Adressen im Worker (`wrangler.jsonc`) | Secrets im Worker |
 | --- | --- | --- | --- | --- |
@@ -57,7 +59,6 @@ nie ausgeben, nie als Argument (Shell-Historie).
 | `SICHERUNG_URL_PRODUKTION`, `SICHERUNG_URL_VORSCHAU`, `SICHERUNG_URL_TEST` | Adresse der Sicherungsrolle je Stufe (`scripts/sicherung-rolle.mjs`) |
 | `WIEDERHERSTELLEN_URL` | nur während einer Wiederherstellung: leere Ziel-Datenbank |
 | `NEON_API_KEY` | Neon-API, nur Projekt `mimimots` |
-| `ALT_DATABASE_URL`, `ALT_NEON_API_KEY` | altes Projekt `mimi_mots`, nur für den Rückweg; bis 10.01.2027 |
 | `RESEND_API_KEY` | SMTP-Passwort für Neon Auth (Resend) |
 
 Alle Neon-Schlüssel sind projektbezogen (seit 10.12.2026), keiner gilt für alle Projekte. Ein neues
