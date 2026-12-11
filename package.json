@@ -22,7 +22,8 @@
     "db:migrate": "dbmate --migrations-dir db/migrations --no-dump-schema --wait up",
     "db:status": "dbmate --migrations-dir db/migrations --no-dump-schema status",
     "db:new": "dbmate --migrations-dir db/migrations new",
-    "db:allow": "node scripts/db-allow.mjs"
+    "db:allow": "node scripts/db-allow.mjs",
+    "db:release": "node scripts/migration-release.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.17",
