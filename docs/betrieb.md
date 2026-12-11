@@ -59,23 +59,36 @@ nie ausgeben, nie als Argument (Shell-Historie).
 | `SICHERUNG_URL_PRODUKTION`, `SICHERUNG_URL_VORSCHAU`, `SICHERUNG_URL_TEST` | Adresse der Sicherungsrolle je Stufe (`scripts/sicherung-rolle.mjs`) |
 | `WIEDERHERSTELLEN_URL` | nur während einer Wiederherstellung: leere Ziel-Datenbank |
 | `NEON_API_KEY` | Neon-API, nur Projekt `mimimots` |
+| `NEON_PROJECT_ID` | Projekt `mimimots` (kein Geheimnis; für `npm run db:release`) |
 | `RESEND_API_KEY` | SMTP-Passwort für Neon Auth (Resend) |
 
 Alle Neon-Schlüssel sind projektbezogen (seit 10.12.2026), keiner gilt für alle Projekte. Ein neues
 Projekt legt deshalb nur Alex an.
 
-GitHub (`alexanderdelp/mimi_mots`): Variable `NEON_PROJECT_ID`; Secrets `NEON_API_KEY` (Neon-API für
-PR-Branches und die Migrationen in `vorschau`/`test`) und `NEON_DATABASE_URL` (Produktion), alle für
-das Projekt `mimimots` (seit dem Umzug am 10.12.2026).
+GitHub (`alexanderdelp/mimi_mots`): Variable `NEON_PROJECT_ID`, Secret `NEON_API_KEY` (Neon-API für
+PR-Branches und die Migrationen in `vorschau`/`test`), beide für das Projekt `mimimots`. Den Zugang zur
+Produktion hat GitHub seit dem 11.12.2026 nicht mehr: Sie migriert mit dem Release von diesem Rechner aus.
 
 ## Migrationen (dbmate, `db/migrations/`)
 
 - PR mit Änderungen unter `db/`: `db.yml` legt `pr-<Nr>` als Kopie von `vorschau` an (Testdaten) und
   spielt die Migrationen dort ein; nach dem Schließen weg. Ohne Branch `vorschau` bricht der Job ab.
-- Push auf `main`: Migrationen in `vorschau` und `test` (Adresse über die Neon-API), dann (bisher) in
-  `production`. Vorschlag „Produktion erst mit dem Release, nach einem Sicherungs-Branch“ steht im PR
-  zur Entscheidung.
-- Von Hand nur mit Stufe: `DATABASE_URL=… npm run db:migrate` mit der Adresse aus `neon.env`.
+- Push auf `main`: Migrationen in `vorschau` und `test` (Adresse über die Neon-API). Die Produktion
+  migriert `db.yml` nie.
+- **Produktion erst mit dem Release** (Nutzerentscheidung 2026-12-11, Vorschlag A), mit
+  `npm run db:release` (`scripts/migration-release.mjs`):
+  1. Im Release-PR: `npm run db:release -- --version <x.y.z>` liest nur und zeigt, was in Produktion
+     aussteht. Den Stand in den PR-Text („Migration 20261212…: Vorschau ✓, Produktion ausstehend“ bzw.
+     „keine Migration“).
+  2. Mit der Release-Freigabe von Alex, **vor** dem Merge nach `release`:
+     `npm run db:release -- --version <x.y.z> --gesichert`. Das Skript legt den Snapshot
+     `vor-<x.y.z>` des Branches `production` an, wartet, bis er fertig ist, und spielt dann mit dbmate
+     ein. Steht nichts aus, gibt es keinen Snapshot.
+  3. PR-Text auf „Produktion ✓“, dann mergen. Migrationen müssen rückwärtsverträglich sein: Bis Workers
+     Builds ausgeliefert hat, läuft die alte App gegen das neue Schema.
+  4. Den Snapshot nach einigen Tagen in der Neon-Konsole löschen.
+- Von Hand nur mit Stufe: `DATABASE_URL=… npm run db:migrate` mit der Adresse aus `neon.env`; für die
+  Produktion nur über `npm run db:release`.
 
 ## Tägliche Sicherung nach R2
 
